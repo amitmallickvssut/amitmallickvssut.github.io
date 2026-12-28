@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive step-by-step load flow solver: Gauss–Seidel, Newton–Raphson, Decoupled and Fast Decoupled methods on a 4-bus example or your own system of up to 12 buses.">
+<meta name="author" content="Amit Mallick">
+<title>Load Flow Solution Examples · Amit Mallick</title>
+<meta name="claude:search" content="An animated, step-by-step explainer of load flow methods. Choose Gauss–Seidel, Newton–Raphson, Decoupled Newton–Raphson or Fast Decoupled and step through each iteration on a four-bus example or on your own system of up to 12 buses, with bus types, loads, generation, Q limits and line data you enter. A network diagram shows which buses update, with formulas, matrices, numbers and a table of iterations until convergence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#faf7ef;--ink:#1b2a4a;--soft:#3d4c6e;--band:#5f7032;--panel:#efe7d3;--line:#d8cdaf;--mag:#6e2c2c;--new:#2e6b4f;--old:#9a8f72;--fix:#1b2a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Inter',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Fraunces',system-ui,sans-serif;line-height:1.1;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:600 16px 'Inter',sans-serif;min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--band);border-color:var(--band);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(30px,4.2vw,48px)}
+header p{margin:12px 0 0;max-width:64ch;color:#eef0dc;font-size:17px;min-height:4.7em}
+</style>
+<header class="band"><div class="wrap">
+<p style="margin:0 0 14px;min-height:0;font-size:14px;color:#eef0dc"><a href="index.html" style="color:inherit">&larr; Back to profile</a> &nbsp;·&nbsp; Student Resources &nbsp;·&nbsp; Load Flow Solution Examples</p>
+<h1>Four ways to solve the same load flow</h1>
+<p id="intro"></p>
+</div></header>
+
+<style>
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px;margin-bottom:20px}
+@media(max-width:880px){.pick{grid-template-columns:minmax(0,1fr)}}
+.seg{display:grid;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:48px;padding:0 10px}
+.seg button.on{background:var(--band);color:#fff}
+#systems{grid-template-columns:repeat(2,minmax(0,1fr))}
+#methods{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){#methods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--panel);border-radius:6px;padding:12px}
+#net{width:100%;height:auto;display:block}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--soft);padding:6px 6px 2px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:22px;height:4px;border-radius:2px}
+.card{background:var(--panel);border-radius:6px;padding:18px 20px;display:grid;gap:12px;height:600px;grid-template-rows:auto auto minmax(0,1fr) auto}
+@media(max-width:880px){.card{height:640px}}
+.where{font-size:14px;color:var(--soft)}
+.card h2{font-size:clamp(22px,2.6vw,28px)}
+.card h2 b{color:var(--mag)}
+.body{overflow-y:auto;display:grid;gap:12px;align-content:start;padding-right:4px}
+.eq{background:var(--bg);border-radius:4px;padding:12px 14px;font:15px/1.7 'Inter',sans-serif;overflow-x:auto}
+.eq .r{color:var(--mag);font-weight:600}
+.eq .w{color:var(--mag);font-weight:700}
+.card p{margin:0}
+.nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.count{font-size:14px;color:var(--soft);margin-left:auto}
+svg text{font-family:'Inter',sans-serif}
+.flow{stroke-dasharray:8 7;animation:run 0.9s linear infinite}
+@keyframes run{to{stroke-dashoffset:-15}}
+.pulse{animation:pl 1.2s ease-in-out infinite}
+@keyframes pl{50%{stroke-width:7}}
+.mx{border-collapse:collapse;font-size:13px;margin:4px 0}
+.mx td,.mx th{padding:3px 7px;text-align:right;white-space:nowrap}
+.mx th{color:var(--soft);font-weight:600}
+.mx td.b1{background:color-mix(in srgb,var(--fix) 16%,transparent)}.mx td.b2{background:color-mix(in srgb,var(--old) 18%,transparent)}.mx td.b4{background:color-mix(in srgb,var(--new) 18%,transparent)}
+</style>
+<section class="band"><div class="wrap">
+  <div class="pick">
+    <div class="seg" id="systems" aria-label="System"><button data-s="ex" class="on">4-bus example</button><button data-s="my">My system</button></div>
+    <div class="seg" id="methods" aria-label="Method"><button data-m="gs" class="on">Gauss–Seidel</button><button data-m="nr">Newton–Raphson</button><button data-m="dnr">Decoupled NR</button><button data-m="fd">Fast Decoupled</button></div>
+  </div>
+  <div class="tolrow">
+    <label for="tol">Tolerance ε (pu)</label>
+    <input id="tol" inputmode="decimal" value="0.0001" aria-describedby="limitnote">
+    <button id="tolset">Apply</button>
+    <span id="limitnote" class="limit" role="status"></span>
+  </div>
+  <div class="stage">
+    <div class="fig">
+      <svg id="net" viewBox="0 0 640 540" role="img" aria-label="Network diagram showing which buses update in the current step"></svg>
+      <div class="key">
+        <span><i style="background:var(--fix)"></i>slack bus, fixed</span>
+        <span><i style="background:var(--new)"></i>new value from this round</span>
+        <span><i style="background:var(--old)"></i>old value from last round</span>
+        <span><i style="background:var(--mag)"></i>being updated</span>
+      </div>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="where" id="where"></div>
+      <h2 id="title"></h2>
+      <div class="body"><div class="eq" id="eq"></div><p id="say"></p></div>
+      <div class="nav">
+        <button id="prev">Back</button>
+        <button id="next" class="pri">Next</button>
+        <button id="auto">Auto play</button>
+        <button id="reset">Start again</button>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.tolrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:-6px 0 20px}
+.tolrow label{font-weight:600}
+.tolrow input{width:120px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:16px 'Inter',sans-serif}
+.limit{flex:1 1 320px;min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:4px;background:var(--panel);color:var(--soft);font-size:15px}
+.limit.bad{background:var(--mag);color:#fff;font-weight:600}
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:880px){.lower{grid-template-columns:minmax(0,1fr)}}
+.lower h2,.build h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+table.it{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+table.it th,table.it td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.it th:first-child,table.it td:first-child{text-align:left}
+table.it th{font-weight:600;color:var(--soft)}
+tr.now td{background:color-mix(in srgb,var(--mag) 12%,transparent)}
+.data{display:grid;gap:8px;font-size:15px}
+.data div{display:flex;justify-content:space-between;gap:12px;background:var(--panel);border-radius:4px;padding:8px 12px}
+.data b{font-weight:600;text-align:right}
+.note{font-size:14px;color:var(--soft)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap lower">
+  <div>
+    <h2>Voltages after each round</h2>
+    <div class="scroll"><table class="it"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <p class="note" id="stopnote"></p>
+  </div>
+  <div>
+    <h2 id="sysname">System data</h2>
+    <div class="data" id="sysdata"></div>
+    <p class="note">Per unit on one common base. Angles in degrees.</p>
+  </div>
+</div></section>
+
+<style>
+.build{background:var(--panel)}
+.build .intro{max-width:70ch;margin:0 0 16px;color:var(--soft)}
+table.ed{border-collapse:collapse;font-size:15px;margin-bottom:10px}
+table.ed th{font-weight:600;color:var(--soft);text-align:left;padding:6px 6px;white-space:nowrap}
+table.ed td{padding:4px 6px}
+table.ed input,table.ed select{font:16px 'Inter',sans-serif;width:92px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+table.ed select{width:110px}
+table.ed input:disabled{opacity:.35}
+table.ed .x{min-height:40px;padding:0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 22px}
+.err{color:var(--mag);font-weight:600;margin:0 0 10px;min-height:1.5em}
+</style>
+<section class="band build"><div class="wrap">
+  <h2>Build your own system</h2>
+  <p class="intro">Add up to 12 buses and the lines between them. Choose one slack bus. Give each PV bus its generation and voltage set point, and each bus its load. Q limits are optional. Leave them blank for no limit. Then press Solve my system and step through any method.</p>
+  <h3 style="font-size:20px;margin-bottom:8px">Buses</h3>
+  <div class="scroll"><table class="ed"><thead><tr><th>Bus</th><th>Type</th><th>|V| (pu)</th><th>θ (°)</th><th>P gen</th><th>P load</th><th>Q load</th><th>Q min</th><th>Q max</th><th></th></tr></thead><tbody id="ebus"></tbody></table></div>
+  <div class="row"><button id="addbus">Add bus</button></div>
+  <h3 style="font-size:20px;margin-bottom:8px">Lines</h3>
+  <div class="scroll"><table class="ed"><thead><tr><th>From</th><th>To</th><th>R (pu)</th><th>X (pu)</th><th>Total B (pu)</th><th></th></tr></thead><tbody id="eline"></tbody></table></div>
+  <div class="row"><button id="addline">Add line</button></div>
+  <p class="err" id="err" role="alert"></p>
+  <div class="row"><button id="solve" class="pri">Solve my system</button><button id="copyex">Start from the 4-bus example</button><button id="clear">Clear</button></div>
+</div></section>
+
+<style>
+.fcband{padding-top:clamp(28px,4vw,48px)}
+.fcband .intro{max-width:70ch;margin:8px 0 16px;color:var(--soft)}
+#fmethods{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+@media(max-width:700px){#fmethods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fcwrap{background:var(--panel);border-radius:6px;overflow-x:auto}
+.fc{position:relative;display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(190px,1fr);column-gap:64px;row-gap:30px;align-items:center;padding:22px 34px 26px 52px;min-width:560px;max-width:980px;margin:0 auto}
+.fc svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.fc svg text{font:600 13px 'Inter',sans-serif}
+.fn{position:relative;z-index:1;padding:10px 14px;border-radius:4px;background:var(--bg);border:1px solid var(--line);font-size:14px;line-height:1.55;text-align:center}
+.fn b{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-bottom:2px}
+.fn.term{justify-self:center;border-radius:999px;background:var(--band);border-color:var(--band);color:#fff;padding:8px 26px;font-weight:600}
+.fn.dec{border:0;padding:12px 34px;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%);background:color-mix(in srgb,var(--fix) 18%,var(--bg))}
+.fn.res{border-color:var(--new);border-width:2px}
+.fn.warn{background:var(--mag);border-color:var(--mag);color:#fff}
+.fn.warn b,.fn.term b{color:#fff}
+.swipe{display:none;font-size:14px;color:var(--soft);margin:0 0 8px}@media(max-width:600px){.swipe{display:block}}
+.fkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-top:12px}
+</style>
+<section class="band fcband"><div class="wrap">
+  <h2>Block diagram of each method</h2>
+  <p class="intro">The steps of the chosen method in order, with the equation used at each block. ε is the tolerance you set above. Every method stops with a warning after 15 iterations.</p>
+  <div class="seg" id="fmethods" aria-label="Block diagram method"><button data-fm="gs">Gauss–Seidel</button><button data-fm="nr">Newton–Raphson</button><button data-fm="dnr">Decoupled NR</button><button data-fm="fd">Fast Decoupled</button></div>
+  <p class="swipe">Scroll sideways to see the whole diagram.</p><div class="fcwrap"><div class="fc" id="fc"></div></div>
+  <div class="fkey"><span>Rounded ends · start and end</span><span>Pointed boxes · decisions</span><span>Plain boxes · calculations</span><span>Green border · converged result</span><span>Red · stopped with a warning</span></div>
+</div></section>
+
+<footer style="padding:24px max(5vw,16px);background:var(--panel);color:var(--soft);font-size:14px;text-align:center">
+Prepared by <a href="index.html" style="color:inherit">Amit Mallick</a>, Department of Electrical Engineering, VSSUT Burla. For teaching use. Values are in per unit.
+</footer>
+<script>
+{
+// ---------- complex numbers ----------
+const C=(re,im=0)=>({re,im});
+const add=(a,b)=>C(a.re+b.re,a.im+b.im),sub=(a,b)=>C(a.re-b.re,a.im-b.im);
+const mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)};
+const conj=a=>C(a.re,-a.im),abs=a=>Math.hypot(a.re,a.im),ang=a=>Math.atan2(a.im,a.re)*180/Math.PI;
+const sc=(a,k)=>C(a.re*k,a.im*k),polar=(m,t)=>C(m*Math.cos(t),m*Math.sin(t));
+const rect=a=>`${a.re.toFixed(4)} ${a.im<0?'−':'+'} j${Math.abs(a.im).toFixed(4)}`;
+const pol=a=>`${abs(a).toFixed(4)}∠${ang(a).toFixed(3)}°`;
+const f4=x=>(x<0?'−':'')+Math.abs(x).toFixed(4);
+const sb=k=>String(k).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[+d]).join('');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOL=1e-4;const MAXB=12,MAXIT=15;
+const ftol=()=>String(+TOL.toPrecision(3));
+
+// ---------- systems ----------
+const EXAMPLE={buses:[
+ {type:'slack',V:1.05,th:0,PG:0,PD:0,QD:0,Qmin:'',Qmax:''},
+ {type:'pv',V:1.04,th:0,PG:1.0,PD:0,QD:0,Qmin:'',Qmax:''},
+ {type:'pq',V:1,th:0,PG:0,PD:1.2,QD:0.6,Qmin:'',Qmax:''},
+ {type:'pq',V:1,th:0,PG:0,PD:0.9,QD:0.4,Qmin:'',Qmax:''}],
+ lines:[[1,2,0.02,0.06,0.06],[1,3,0.04,0.12,0.04],[2,3,0.03,0.09,0.03],[2,4,0.03,0.09,0.03],[3,4,0.02,0.06,0.02]]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const num=v=>v===''||v===null||v===undefined?null:+v;
+
+function validate(sys){
+  const nb=sys.buses.length;
+  if(nb<2)return'Add at least 2 buses.';
+  if(nb>MAXB)return`At most ${MAXB} buses are allowed.`;
+  const sl=sys.buses.filter(b=>b.type==='slack').length;
+  if(sl!==1)return`Choose exactly one slack bus. Now there ${sl===0?'is none':'are '+sl}.`;
+  for(const [i,b] of sys.buses.entries()){
+    for(const k of ['V','th','PG','PD','QD'])if(String(b[k]).trim()===''||!isFinite(+b[k]))return`Bus ${i+1} has an empty or non-numeric value.`;
+    for(const k of ['Qmin','Qmax'])if(b.type==='pv'&&String(b[k]).trim()!==''&&!isFinite(+b[k]))return`Bus ${i+1} has a Q limit that is not a number.`;
+    if(b.type!=='pq'&&!(+b.V>0))return`Bus ${i+1} needs a voltage above 0.`;
+    const lo=num(b.Qmin),hi=num(b.Qmax);
+    if(b.type==='pv'&&lo!==null&&hi!==null&&lo>=hi)return`Bus ${i+1} has Q min not below Q max.`;
+  }
+  if(!sys.lines.length)return'Add at least one line.';
+  for(const [m,l] of sys.lines.entries()){
+    const [f,t,r,x,b]=l.map(Number);
+    if(!(f>=1&&f<=nb&&t>=1&&t<=nb))return`Line ${m+1} connects a bus that does not exist.`;
+    if(f===t)return`Line ${m+1} connects bus ${f} to itself.`;
+    if([l[2],l[3],l[4]].some(v=>String(v).trim()==='')||![r,x,b].every(isFinite))return`Line ${m+1} has an empty or non-numeric value.`;
+    if(!(x>0))return`Line ${m+1} needs a reactance X above 0.`;
+    if(r<0||b<0)return`Line ${m+1} has a negative R or B.`;
+  }
+  const adj=[...Array(nb)].map(()=>[]);sys.lines.forEach(l=>{adj[l[0]-1].push(l[1]-1);adj[l[1]-1].push(l[0]-1)});
+  const seen=new Set([0]),q=[0];while(q.length){const u=q.pop();for(const v of adj[u])if(!seen.has(v)){seen.add(v);q.push(v)}}
+  if(seen.size<nb)return`The network is not connected. Bus ${[...Array(nb).keys()].find(i=>!seen.has(i))+1} is cut off.`;
+  return'';
+}
+
+function compile(sys){
+  const n=sys.buses.length,Y=[...Array(n)].map(()=>[...Array(n)].map(()=>C(0)));
+  const lines=sys.lines.map(l=>[l[0]-1,l[1]-1,+l[2],+l[3],+l[4]]);
+  for(const [f,t,r,x,b] of lines){const y=div(C(1),C(r,x)),h=C(0,b/2);Y[f][f]=add(Y[f][f],add(y,h));Y[t][t]=add(Y[t][t],add(y,h));Y[f][t]=sub(Y[f][t],y);Y[t][f]=sub(Y[t][f],y)}
+  const B=sys.buses;
+  return{n,Y,G:Y.map(r=>r.map(z=>z.re)),Bm:Y.map(r=>r.map(z=>z.im)),lines,
+    type:B.map(b=>b.type),slack:B.findIndex(b=>b.type==='slack'),
+    Vsp:B.map(b=>+b.V),th0:B.map(b=>+b.th*Math.PI/180),
+    Psp:B.map(b=>(b.type==='pq'?0:+b.PG)-(+b.PD)),QD:B.map(b=>+b.QD),
+    Qmin:B.map(b=>b.type==='pv'?num(b.Qmin):null),Qmax:B.map(b=>b.type==='pv'?num(b.Qmax):null),
+    nbs:i=>[...Array(n).keys()].filter(k=>k!==i&&abs(Y[i][k])>0)};
+}
+const flat=M=>M.type.map((t,i)=>t==='slack'?polar(M.Vsp[i],M.th0[i]):t==='pv'?C(M.Vsp[i]):C(1));
+function inj(M,V){return V.map((vi,i)=>{let s=C(0);for(let k=0;k<M.n;k++)s=add(s,mul(M.Y[i][k],V[k]));return mul(vi,conj(s))})}
+function solve(A,b){const m=b.length,X=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<m;c++){let p=c;for(let r=c+1;r<m;r++)if(Math.abs(X[r][c])>Math.abs(X[p][c]))p=r;[X[c],X[p]]=[X[p],X[c]];
+    for(let r=c+1;r<m;r++){const f=X[r][c]/X[c][c];for(let k=c;k<=m;k++)X[r][k]-=f*X[c][k]}}
+  const x=Array(m).fill(0);for(let r=m-1;r>=0;r--){let s=X[r][m];for(let k=r+1;k<m;k++)s-=X[r][k]*x[k];x[r]=s/X[r][r]}return x}
+function mat(Mx,rl,cl,cls){return `<table class="mx"><tr><th></th>${cl.map(c=>`<th>${c}</th>`).join('')}</tr>`+Mx.map((r,i)=>`<tr><th>${rl[i]}</th>${r.map((v,j)=>`<td class="${cls?cls(i,j):''}">${v.toFixed(2)}</td>`).join('')}</tr>`).join('')+`</table>`}
+const vec=(v,l)=>v.map((x,i)=>`${l[i]} = ${f4(x)}`).join('<br>');
+const lim=(M,i)=>[M.Qmin[i],M.Qmax[i]];
+const limTxt=(M,i)=>{const [a,b]=lim(M,i);return a===null&&b===null?'no limit given':`limits ${a===null?'none':f4(a)} to ${b===null?'none':f4(b)}`};
+
+function finalStep(M,V,round,rows){const S=inj(M,V),s=M.slack;
+  const pv=M.type.map((t,i)=>t==='pv'?i:-1).filter(i=>i>=0);
+  return{round,title:'Calculate what is left',hi:s,src:M.nbs(s).map(k=>({k,kind:'new'})),V:V.slice(),row:rows.length-1,
+  eq:`Slack bus ${s+1}: <span class="r">P = ${S[s].re.toFixed(4)}, Q = ${S[s].im.toFixed(4)}</span>`+(pv.length?'<br>'+pv.map(i=>`Generator at bus ${i+1}: <span class="r">Q = ${(S[i].im+M.QD[i]).toFixed(4)}</span>`).join('<br>'):'')+`<br>losses = Σ Pᵢ = <span class="r">${S.reduce((a,z)=>a+z.re,0).toFixed(4)}</span>`,
+  say:'With all voltages known, the remaining unknowns are simple plug-in calculations. The slack bus supplies whatever P and Q are still needed, including the losses. Each PV generator supplies the Q needed to hold its voltage.'}}
+const failStep=(V,round,rows,why)=>({fail:true,round,title:'<b>Did not converge</b>',hi:null,src:[],V:V.slice(),row:rows.length-1,
+  eq:`<span class="w">${why}</span>`,say:'The method could not find a solution. The loads may be too heavy for the network, a line may be very weak, or the data may contain a mistake. Check the values, or try Newton–Raphson, which is the most robust of the four.'});
+
+const capStep=(V,rows,gs,last)=>({fail:true,cap:true,round:MAXIT,title:`<b>Stopped</b> after ${MAXIT} ${gs?'rounds':'iterations'}`,hi:null,src:[],V:V.slice(),row:rows.length-1,
+  eq:`<span class="w">Warning. The ${gs?'round':'iteration'} count has reached the limit of ${MAXIT}.</span><br>largest ${gs?'change':'mismatch'} still = <span class="r">${last<1e-3?last.toExponential(2):last.toFixed(5)}</span> pu<br>tolerance ε = ${ftol()} pu<br>The run is shut down here. The voltages shown are the last values, not a converged solution.`,
+  say:gs?`Needing more than ${MAXIT} rounds is a warning sign. Gauss–Seidel slows down on larger or heavily loaded systems, and a very small ε asks for many more rounds. Try a larger ε, or switch to Newton–Raphson, which usually settles in 3 to 5 iterations.`:`A Newton-type method normally settles in 3 to 6 iterations. Needing more than ${MAXIT} suggests the loads are too heavy for the network, a line is very weak, or the data has a mistake. A very small ε can also need extra iterations.`});
+
+// ---------- Gauss-Seidel ----------
+function buildGS(M){const steps=[],rows=[],n=M.n,typ=M.type.slice(),Qsp=M.QD.map(q=>-q),side=Array(M.n).fill(null);let V=flat(M);
+ const order=[...Array(n).keys()].filter(i=>typ[i]!=='slack');
+ steps.push({round:0,title:'Flat start',hi:null,src:[],V:V.slice(),
+  eq:order.map(i=>`V${sb(i+1)} = ${pol(V[i])} <span class="note">(${typ[i]==='pv'?'PV, magnitude given':'PQ, a guess'})</span>`).join('<br>')+`<br>V${sb(M.slack+1)} = ${pol(V[M.slack])} <span class="note">(slack, fixed for ever)</span>`,
+  say:`Every unknown voltage gets a starting guess, usually 1.0 pu at 0°. PV buses start at their set voltage. Bus ${M.slack+1} is the slack bus and is never updated. Buses are then updated in the order ${order.map(i=>i+1).join(', ')}.`});
+ for(let it=1;it<=MAXIT;it++){const Vold=V.slice(),fresh=new Set([M.slack]);
+  for(const i of order){
+   const nb=M.nbs(i),src=nb.map(k=>({k,kind:k===M.slack?'fix':fresh.has(k)?'new':'old'})),I=sb(i+1);
+   let Qi;
+   if(typ[i]==='pq'&&M.type[i]==='pv'){const mag=abs(V[i]);
+    if((side[i]==='max'&&mag>M.Vsp[i])||(side[i]==='min'&&mag<M.Vsp[i])){
+     const back=sc(V[i],M.Vsp[i]/mag);
+     steps.push({round:it,title:`Bus ${i+1} returns to <b>PV</b>`,hi:i,src:[],V:V.map((v,k)=>k===i?back:v),
+      eq:`|V${I}| = ${mag.toFixed(4)} is ${side[i]==='max'?'above':'below'} the set value ${M.Vsp[i].toFixed(4)} while Q is held at Q ${side[i]}.<br><span class="w">The limit is no longer needed. Bus ${i+1} goes back to PV and |V${I}| is reset to ${M.Vsp[i].toFixed(4)}.</span>`,
+      say:`An early, rough estimate pushed this generator past its limit. Now the voltage shows it can hold its set point with less reactive power, so it is switched back. Real load flow programs use this same back-switching rule.`});
+     typ[i]='pv';side[i]=null;V[i]=back;}}
+   if(typ[i]==='pv'){
+    let s=C(0);for(let k=0;k<n;k++)s=add(s,mul(M.Y[i][k],V[k]));Qi=-mul(conj(V[i]),s).im;const QG=Qi+M.QD[i];
+    const [lo,hi]=lim(M,i);let note='';
+    if(hi!==null&&QG>hi){typ[i]='pq';side[i]='max';Qsp[i]=hi-M.QD[i];note=`<br><span class="w">Q gen ${QG.toFixed(4)} &gt; Q max ${f4(hi)}. Bus ${i+1} becomes a PQ bus with Q gen = Q max.</span>`}
+    else if(lo!==null&&QG<lo){typ[i]='pq';side[i]='min';Qsp[i]=lo-M.QD[i];note=`<br><span class="w">Q gen ${QG.toFixed(4)} &lt; Q min ${f4(lo)}. Bus ${i+1} becomes a PQ bus with Q gen = Q min.</span>`}
+    steps.push({round:it,title:`Bus ${i+1} (PV) · estimate <b>Q${I}</b>`,hi:i,src,V:V.slice(),
+     eq:`Q${I} = −Im{ V${I}* · Σ Y${I}ₖVₖ } = <span class="r">${Qi.toFixed(4)}</span><br>Q gen = Q${I} + Q load = ${QG.toFixed(4)} <span class="note">(${limTxt(M,i)})</span>${note}`,
+     say:note?`The generator cannot supply this much reactive power. From now on bus ${i+1} is treated as a PQ bus. Its Q is held at the limit and its |V| becomes unknown, so the set voltage will not be held.`:`Bus ${i+1} is a PV bus. Its Q is not given, so it is estimated from the present voltages. It is then checked against the generator's reactive limits.`});
+   }
+   const Qu=typ[i]==='pv'?Qi:Qsp[i];
+   let o=C(0);for(const k of nb)o=add(o,mul(M.Y[i][k],V[k]));
+   const tm=div(C(M.Psp[i],-Qu),conj(V[i])),raw=div(sub(tm,o),M.Y[i][i]);
+   const nm=src.map(x=>`bus ${x.k+1} (${x.kind==='fix'?'fixed':x.kind})`).join(', ');
+   const eq=`V${I} = (1/Y${I}${I})·[ (P${I} − jQ${I})/V${I}* − Σ<sub>k≠${i+1}</sub> Y${I}ₖVₖ ]<br>(P − jQ)/V* = ${rect(tm)}<br>Σ<sub>k≠${i+1}</sub> = ${rect(o)}<br><span class="r">V${I} = ${pol(raw)}</span>`;
+   if(typ[i]==='pv'){
+    steps.push({round:it,title:`Bus ${i+1} (PV) · update <b>V${I}</b>`,hi:i,src,V:V.map((v,k)=>k===i?raw:v),eq,
+     say:`Neighbours feeding this update are ${nm}. The useful result is the angle. The magnitude, ${abs(raw).toFixed(4)}, is reset next.`});
+    const corr=sc(raw,M.Vsp[i]/abs(raw));
+    steps.push({round:it,title:`Bus ${i+1} (PV) · reset <b>|V${I}|</b>`,hi:i,src:[],V:V.map((v,k)=>k===i?corr:v),
+     eq:`V${I} = |V${I}|<sup>sp</sup> · V${I}<sup>calc</sup>/|V${I}<sup>calc</sup>|<br>= ${M.Vsp[i].toFixed(4)} · (${pol(raw)}) / ${abs(raw).toFixed(4)}<br><span class="r">V${I} = ${pol(corr)}</span>`,
+     say:`The generator holds |V${I}| at ${M.Vsp[i]} pu. The new angle is kept and the magnitude is reset. This happens in every round while the bus stays PV.`});
+    V[i]=corr;
+   }else{
+    const was=M.type[i]==='pv';
+    steps.push({round:it,title:`Bus ${i+1} (PQ${was?', was PV':''}) · update <b>V${I}</b>`,hi:i,src,V:V.map((v,k)=>k===i?raw:v),eq,
+     say:`${was?`Bus ${i+1} hit its Q limit, so Q is fixed at the limit and both |V| and θ are found here, like a load bus. `:'P and Q are both known, so the formula is used directly. '}Neighbours feeding this update are ${nm}. Both |V| and θ come out of this one complex result.`});
+    V[i]=raw;
+   }
+   fresh.add(i);
+  }
+  const d=Math.max(...V.map((v,k)=>abs(sub(v,Vold[k]))));rows.push({it,V:V.slice(),d});
+  if(!isFinite(d)||d>5){steps.push(failStep(V,it,rows,'The voltages are growing without limit.'));return{steps,rows}}
+  const conv=d<TOL;
+  steps.push({round:it,title:conv?'Converged':'Check the change',hi:null,src:[],V:V.slice(),row:rows.length-1,
+   eq:`largest |V<sup>new</sup> − V<sup>old</sup>| this round = <span class="r">${d<1e-3?d.toExponential(2):d.toFixed(5)}</span> pu<br>tolerance ε = ${ftol()} pu`,
+   say:conv?`Every voltage moved by less than the tolerance, so the solution has converged after ${it} rounds.`:'The largest change is still above the tolerance, so another round starts.'});
+  if(conv){steps.push(finalStep(M,V,it,rows));return{steps,rows}}
+ }
+ steps.push(capStep(V,rows,true,rows.length?rows[rows.length-1].d:Infinity));return{steps,rows}}
+
+// ---------- Newton family ----------
+function buildNewton(M,kind){const steps=[],rows=[],n=M.n,typ=M.type.slice(),Qsp=M.QD.map(q=>-q),side=Array(M.n).fill(null);let V=flat(M);
+ const name={nr:'Newton–Raphson',dnr:'Decoupled Newton–Raphson',fd:'Fast Decoupled'}[kind];
+ const PI=[...Array(n).keys()].filter(i=>typ[i]!=='slack');let QI=PI.filter(i=>typ[i]==='pq');
+ const LP=()=>PI.map(i=>'ΔP'+sb(i+1)),LQ=()=>QI.map(i=>'ΔQ'+sb(i+1)),LT=()=>PI.map(i=>'θ'+sb(i+1)),LV=()=>QI.map(i=>'|V'+sb(i+1)+'|');
+ const th=V=>V.map(v=>Math.atan2(v.im,v.re)),vm=V=>V.map(abs),mk=(Vm,T)=>Vm.map((m,i)=>polar(m,T[i]));
+ const mism=V=>{const S=inj(M,V);return{dP:PI.map(i=>M.Psp[i]-S[i].re),dQ:QI.map(i=>Qsp[i]-S[i].im),S}};
+ const ann=(dP,dQ)=>{const a={};PI.forEach((i,k)=>{a[i]=`ΔP = ${f4(dP[k])}`;const q=QI.indexOf(i);if(q>=0)a[i]+=`, ΔQ = ${f4(dQ[q])}`});return a};
+ function jac(V){const S=inj(M,V),Vm=vm(V),T=th(V),P=S.map(z=>z.re),Q=S.map(z=>z.im),G=M.G,B=M.Bm,np=PI.length,nq=QI.length,J=[...Array(np+nq)].map(()=>Array(np+nq).fill(0));
+  PI.forEach((i,a)=>{PI.forEach((k,b)=>{const t=T[i]-T[k];J[a][b]=i===k?-Q[i]-B[i][i]*Vm[i]**2:Vm[i]*Vm[k]*(G[i][k]*Math.sin(t)-B[i][k]*Math.cos(t))});
+   QI.forEach((k,b)=>{const t=T[i]-T[k];J[a][np+b]=i===k?P[i]/Vm[i]+G[i][i]*Vm[i]:Vm[i]*(G[i][k]*Math.cos(t)+B[i][k]*Math.sin(t))})});
+  QI.forEach((i,a)=>{PI.forEach((k,b)=>{const t=T[i]-T[k];J[np+a][b]=i===k?P[i]-G[i][i]*Vm[i]**2:-Vm[i]*Vm[k]*(G[i][k]*Math.cos(t)+B[i][k]*Math.sin(t))});
+   QI.forEach((k,b)=>{const t=T[i]-T[k];J[np+a][np+b]=i===k?Q[i]/Vm[i]-B[i][i]*Vm[i]:Vm[i]*(G[i][k]*Math.sin(t)-B[i][k]*Math.cos(t))})});
+  return J}
+ const blk=(J,r0,r1,c0,c1)=>J.slice(r0,r1).map(r=>r.slice(c0,c1));
+ steps.push({round:0,title:'Flat start',hi:null,src:[],V:V.slice(),
+  eq:`Unknown angles: ${PI.map(i=>'θ'+sb(i+1)).join(', ')}<br>Unknown magnitudes: ${QI.length?QI.map(i=>'|V'+sb(i+1)+'|').join(', '):'none'}<br>Total unknowns = ${PI.length+QI.length}`,
+  say:`${name} treats |V| and θ as separate real unknowns. PV buses have only θ unknown, because their |V| is given. All unknowns are corrected together in each iteration, unlike Gauss–Seidel.`});
+ let Bp,Bpp;const buildBpp=()=>QI.map(i=>QI.map(k=>-M.Bm[i][k]));
+ if(kind==='fd'){Bp=PI.map(()=>PI.map(()=>0));for(const [f,t,,x] of M.lines){const a=PI.indexOf(f),b=PI.indexOf(t);if(a>=0)Bp[a][a]+=1/x;if(b>=0)Bp[b][b]+=1/x;if(a>=0&&b>=0){Bp[a][b]-=1/x;Bp[b][a]-=1/x}}
+  Bpp=buildBpp();
+  steps.push({round:0,title:'Build <b>B′</b> and <b>B″</b> once',hi:null,hiset:PI,src:[],V:V.slice(),
+   eq:`B′ from 1/x of each line, ignoring R and charging${mat(Bp,LT(),LT(),()=> 'b1')}B″ = −B from Y<sub>bus</sub>, PQ buses only${QI.length?mat(Bpp,LV(),LV(),()=> 'b4'):'<br>(no PQ buses)'}`,
+   say:'Fast Decoupled replaces the Jacobian with two constant matrices. They are built once and reused in every iteration. That makes each iteration very cheap.'})}
+ const qcheck=(it)=>{const S=inj(M,V);let sw=[];
+  for(const i of PI)if(typ[i]==='pv'){const QG=S[i].im+M.QD[i],[lo,hi]=lim(M,i);
+   if(hi!==null&&QG>hi+1e-9){typ[i]='pq';side[i]='max';Qsp[i]=hi-M.QD[i];sw.push(`Bus ${i+1}: Q gen ${QG.toFixed(4)} &gt; Q max ${f4(hi)}`)}
+   else if(lo!==null&&QG<lo-1e-9){typ[i]='pq';side[i]='min';Qsp[i]=lo-M.QD[i];sw.push(`Bus ${i+1}: Q gen ${QG.toFixed(4)} &lt; Q min ${f4(lo)}`)}}
+  const back=[];
+  for(const i of PI)if(typ[i]==='pq'&&M.type[i]==='pv'&&!sw.some(t=>t.startsWith(`Bus ${i+1}:`))){const mag=abs(V[i]);
+   if((side[i]==='max'&&mag>M.Vsp[i])||(side[i]==='min'&&mag<M.Vsp[i])){back.push(`Bus ${i+1}: |V| = ${mag.toFixed(4)} is ${side[i]==='max'?'above':'below'} its set value ${M.Vsp[i].toFixed(4)}`);typ[i]='pv';side[i]=null;V[i]=sc(V[i],M.Vsp[i]/mag)}}
+  if(back.length){QI=PI.filter(i=>typ[i]==='pq');if(kind==='fd')Bpp=buildBpp();
+   steps.push({round:it,title:'Back to <b>PV</b>',hi:null,hiset:PI.filter(i=>M.type[i]==='pv'&&typ[i]==='pv'),src:[],V:V.slice(),
+    eq:`<span class="w">${back.join('<br>')}</span><br>The limit is no longer needed. These buses return to PV and |V| is reset to the set value.`,
+    say:'A bus held at a Q limit is switched back to PV when its voltage shows it can hold the set point with less reactive power. Real load flow programs use this same rule.'})}
+  if(sw.length){QI=PI.filter(i=>typ[i]==='pq');if(kind==='fd')Bpp=buildBpp();
+   steps.push({round:it,title:'<b>Q limit</b> reached',hi:null,hiset:PI.filter(i=>M.type[i]==='pv'&&typ[i]==='pq'),src:[],V:V.slice(),
+    eq:`<span class="w">${sw.join('<br>')}</span><br>These buses become PQ buses. Q is fixed at the limit and |V| is added as an unknown.${kind==='fd'?'<br>B″ is rebuilt to include them.':''}`,
+    say:'After each update, every PV generator is checked against its reactive limits. A bus that crosses a limit can no longer hold its voltage, so it changes type and the equation set grows.'})}
+  return sw.length+back.length>0};
+ for(let it=1;it<=MAXIT+1;it++){
+  let {dP,dQ}=mism(V);const m=Math.max(...dP.map(Math.abs),...dQ.map(Math.abs),0);
+  if(!isFinite(m)||m>1e3){steps.push(failStep(V,it,rows,'The mismatches are growing without limit.'));return{steps,rows}}
+  if(m<TOL){steps.push({round:it,title:'Converged',hi:null,hiset:PI,ann:ann(dP,dQ),src:[],V:V.slice(),row:rows.length-1,
+    eq:`largest mismatch = <span class="r">${m.toExponential(2)}</span> pu<br>tolerance ε = ${ftol()} pu`,
+    say:`Every bus now balances within the tolerance, after ${it-1} updates.`});steps.push(finalStep(M,V,it-1,rows));return{steps,rows}}
+  if(it>MAXIT){steps.push(capStep(V,rows,false,m));return{steps,rows}}
+  steps.push({round:it,title:'Power mismatches at all buses',hi:null,hiset:PI,ann:ann(dP,dQ),src:[],V:V.slice(),
+   eq:`ΔP<sub>i</sub> = P<sub>i</sub><sup>sp</sup> − P<sub>i</sub><sup>calc</sup>, ΔQ<sub>i</sub> = Q<sub>i</sub><sup>sp</sup> − Q<sub>i</sub><sup>calc</sup><br>${vec(dP,LP())}${dQ.length?'<br>'+vec(dQ,LQ()):''}<br>largest = <span class="r">${m.toFixed(4)}</span>`,
+   say:'P and Q are calculated at every bus from the present voltages and compared with the specified values. PV buses have no ΔQ, because their Q is free. These mismatches drive the corrections.'});
+  const np=PI.length,nq=QI.length;
+  if(kind==='nr'){const J=jac(V),x=solve(J,[...dP,...dQ]);
+   steps.push({round:it,title:'Build the <b>Jacobian</b>',hi:null,hiset:PI,src:[],V:V.slice(),
+    eq:mat(J,[...LP(),...LQ()],[...LT(),...LV()],(i,j)=>i<np&&j<np?'b1':i>=np&&j>=np?'b4':'b2')+'<span class="note">blue J₁ = ∂P/∂θ · teal J₄ = ∂Q/∂|V| · grey J₂, J₃ = cross terms</span>',
+    say:'The Jacobian holds how each mismatch changes with each unknown. It is recalculated in every iteration from the latest voltages. The blue and teal blocks are large and the grey blocks are small.'});
+   steps.push({round:it,title:'Solve for all <b>corrections</b>',hi:null,hiset:PI,src:[],V:V.slice(),
+    eq:`[Δθ; Δ|V|] = J<sup>−1</sup> [ΔP; ΔQ]<br>${vec(x.slice(0,np).map(v=>v*180/Math.PI),LT().map(l=>'Δ'+l+' (°)'))}${nq?'<br>'+vec(x.slice(np),LV().map(l=>'Δ'+l)):''}`,
+    say:'One linear solve gives all corrections at once.'});
+   const T=th(V),Vm=vm(V);PI.forEach((i,a)=>T[i]+=x[a]);QI.forEach((i,a)=>Vm[i]+=x[np+a]);V=mk(Vm,T);
+  }else{
+   const J1=kind==='dnr'?blk(jac(V),0,np,0,np):Bp,rhs=kind==='dnr'?dP:dP.map((v,a)=>v/abs(V[PI[a]])),dt=solve(J1,rhs);
+   steps.push({round:it,title:kind==='dnr'?'P half · solve <b>J₁ Δθ = ΔP</b>':'P half · solve <b>B′ Δθ = ΔP/|V|</b>',hi:null,hiset:PI,src:[],V:V.slice(),
+    eq:(kind==='dnr'?mat(J1,LP(),LT(),()=> 'b1'):`ΔP/|V| = ${rhs.map(f4).join(', ')}`)+`<br>${vec(dt.map(v=>v*180/Math.PI),LT().map(l=>'Δ'+l+' (°)'))}`,
+    say:kind==='dnr'?'Only the P–θ block of the Jacobian is used here. Real power depends mainly on angles, so the angles are corrected first, on their own.':'The constant B′ matrix is reused. Only the angles are corrected in this half.'});
+   let T=th(V);PI.forEach((i,a)=>T[i]+=dt[a]);V=mk(vm(V),T);
+   if(nq){({dP,dQ}=mism(V));
+    const J4=kind==='dnr'?blk(jac(V),np,np+nq,np,np+nq):Bpp,rq=kind==='dnr'?dQ:dQ.map((v,a)=>v/abs(V[QI[a]])),dv=solve(J4,rq);
+    const qa={};QI.forEach((i,a)=>qa[i]=`ΔQ = ${f4(dQ[a])}`);
+    steps.push({round:it,title:kind==='dnr'?'Q half · solve <b>J₄ Δ|V| = ΔQ</b>':'Q half · solve <b>B″ Δ|V| = ΔQ/|V|</b>',hi:null,hiset:QI,ann:qa,src:[],V:V.slice(),
+     eq:`ΔQ recalculated with the new angles<br>${vec(dQ,LQ())}<br>`+(kind==='dnr'?mat(J4,LQ(),LV(),()=> 'b4'):'')+vec(dv,LV().map(l=>'Δ'+l)),
+     say:'Using the new angles, ΔQ is recalculated. Then only the voltage magnitudes at PQ buses are corrected.'});
+    const Vm=vm(V);QI.forEach((i,a)=>Vm[i]+=dv[a]);V=mk(Vm,th(V));
+   }
+  }
+  const after=mism(V),d=Math.max(...after.dP.map(Math.abs),...after.dQ.map(Math.abs),0);rows.push({it,V:V.slice(),d});
+  steps.push({round:it,title:'Update <b>all buses</b> together',hi:null,hiset:PI,src:[],V:V.slice(),row:rows.length-1,
+   eq:PI.map(i=>`V${sb(i+1)} = ${pol(V[i])}`).join('<br>')+`<br>largest mismatch now = <span class="r">${d.toExponential(2)}</span>`,
+   say:`All buses move together in one step. The mismatch fell from ${m.toFixed(4)} to ${d.toExponential(2)} pu.`});
+  qcheck(it);
+ }
+ steps.push(capStep(V,rows,false,Infinity));return{steps,rows}}
+
+// ---------- state ----------
+const $=id=>document.getElementById(id);
+const INTRO={gs:'Gauss–Seidel updates one bus at a time. A bus updated earlier in the same round passes on its new value straight away. Arrows show which neighbours feed each update.',
+ nr:'Newton–Raphson corrects every unknown at once. It compares calculated and specified power at all buses, builds the Jacobian and solves one linear system per iteration.',
+ dnr:'Decoupled Newton–Raphson drops the weak cross terms of the Jacobian. It corrects the angles from ΔP, then the voltage magnitudes from ΔQ.',
+ fd:'Fast Decoupled replaces the Jacobian with two constant matrices, B′ and B″, built once at the start. Each iteration is then very cheap.'};
+let custom=clone(EXAMPLE),active='ex',method='gs',M,steps=[],rows=[],i=0,timer=null;
+try{const s=localStorage.getItem('lf-custom-v1');if(s)custom=JSON.parse(s);const t=+localStorage.getItem('lf-tol');if(t>=1e-8&&t<=0.1)TOL=t}catch(e){}
+const save=()=>{try{localStorage.setItem('lf-custom-v1',JSON.stringify(custom))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({custom,active,method,i,tol:TOL}));
+
+function rebuild(){const sys=active==='ex'?EXAMPLE:custom;M=compile(sys);
+ ({steps,rows}=method==='gs'?buildGS(M):buildNewton(M,method));i=Math.min(i,steps.length-1);
+ $('intro').textContent=INTRO[method];
+ $('systems').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===active));
+ $('methods').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===method));
+ const nonS=[...Array(M.n).keys()].filter(k=>M.type[k]!=='slack');
+ $('th').innerHTML=`<tr><th>${method==='gs'?'Round':'Iteration'}</th>${nonS.map(k=>`<th>V${sb(k+1)} (${M.type[k].toUpperCase()})</th>`).join('')}<th>${method==='gs'?'Largest change':'Largest mismatch'}</th></tr>`;
+ const last=steps[steps.length-1],ok=!last.fail;
+ $('stopnote').textContent=(method==='gs'?`Stops once no voltage changes by more than ${ftol()} pu in a round. `:`Stops once every power mismatch is below ${ftol()} pu. `)+(ok?`This system needs ${rows.length} ${method==='gs'?'rounds':'updates'}.`:last.cap?`It was stopped at the limit of ${MAXIT} without converging.`:'This method did not converge on this system.');
+ $('fmethods').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.fm===method));
+ renderFlow();
+ $('sysname').textContent=active==='ex'?'System data · 4-bus example':`System data · my system, ${M.n} buses`;
+ const B=sys.buses;
+ $('sysdata').innerHTML=B.map((b,k)=>`<div><span>Bus ${k+1} ${b.type==='slack'?'slack':b.type.toUpperCase()}</span><b>${esc(b.type==='slack'?`|V| = ${+b.V}, θ = ${+b.th}°`:b.type==='pv'?`P gen = ${+b.PG}, |V| = ${+b.V}`+(+b.PD||+b.QD?`, load ${+b.PD} + j${+b.QD}`:'')+(num(b.Qmax)!==null||num(b.Qmin)!==null?`, Q ${num(b.Qmin)??'–'} to ${num(b.Qmax)??'–'}`:''):`load ${+b.PD} + j${+b.QD}`)}</b></div>`).join('')+
+  `<div><span>${sys.lines.length} lines</span><b>${esc(sys.lines.map(l=>`${l[0]}–${l[1]}`).join(', '))}</b></div>`;
+ show()}
+
+// ---------- block diagrams ----------
+const S_=t=>`<sub>${t}</sub>`,P_=t=>`<sup>${t}</sup>`;
+const FC_COMMON_TOP=[
+ {id:'s',k:'term',h:'Start'},
+ {id:'rd',h:'<b>Input</b>Bus data, line data, tolerance ε, limit of 15 iterations'},
+ {id:'yb',h:`<b>Form Y${S_('bus')}</b>Y${S_('ii')} = Σ${S_('k')} y${S_('ik')} + Σ${S_('k')} jB${S_('ik')}/2 &nbsp; Y${S_('ik')} = −y${S_('ik')}`}];
+const FLAT=`<b>Flat start</b>PQ: V${S_('i')} = 1∠0° &nbsp; PV: V${S_('i')} = |V${S_('i')}${P_('sp')}|∠0° &nbsp; k = 0`;
+const PQ_EQ=`P${S_('i')} = |V${S_('i')}| Σ${S_('k')} |V${S_('k')}|(G${S_('ik')}cos θ${S_('ik')} + B${S_('ik')}sin θ${S_('ik')})<br>Q${S_('i')} = |V${S_('i')}| Σ${S_('k')} |V${S_('k')}|(G${S_('ik')}sin θ${S_('ik')} − B${S_('ik')}cos θ${S_('ik')})`;
+const RESULT=`<b>Converged</b>Slack P and Q, PV Q from S${S_('i')} = V${S_('i')}(Σ${S_('k')} Y${S_('ik')}V${S_('k')})*<br>Line flows S${S_('ik')} = V${S_('i')}[(V${S_('i')} − V${S_('k')})y${S_('ik')} + V${S_('i')}·jB${S_('ik')}/2]*<br>Losses S${S_('ik')} + S${S_('ki')}. End`;
+const WARN=n=>`<b>Stop</b>Warning. More than 15 ${n} needed. Shut down and report the last values`;
+const QLIM=fd=>`<b>Check Q limits of PV buses</b>Q${S_('i')} &gt; Q${S_('max')} or Q${S_('i')} &lt; Q${S_('min')} → hold Q${S_('i')} at the limit and treat bus i as PQ. Return it to PV if |V${S_('i')}| crosses back over |V${S_('i')}${P_('sp')}|${fd?'. Rebuild B″ when a bus changes type':''}`;
+const MISM=`<b>Mismatches</b>ΔP${S_('i')} = P${S_('i')}${P_('sp')} − P${S_('i')} at PV and PQ buses<br>ΔQ${S_('i')} = Q${S_('i')}${P_('sp')} − Q${S_('i')} at PQ buses only`;
+function flowDef(m){
+ if(m==='gs')return{rows:[...FC_COMMON_TOP.map(x=>({main:x})),
+  {main:{id:'fl',h:FLAT}},
+  {main:{id:'nx',h:'<b>Next bus i</b>Skip the slack bus'}},
+  {main:{id:'pv',k:'dec',h:'Is bus i a PV bus?'},side:{id:'pvq',h:`<b>Estimate Q</b>Q${S_('i')} = −Im{V${S_('i')}* Σ${S_('k')} Y${S_('ik')}V${S_('k')}}<br>Beyond Q${S_('max')} or Q${S_('min')}? Hold it at the limit and treat bus i as PQ`}},
+  {main:{id:'up',h:`<b>Gauss–Seidel update</b>V${S_('i')} = (1/Y${S_('ii')})[(P${S_('i')} − jQ${S_('i')})/V${S_('i')}* − Σ${S_('k≠i')} Y${S_('ik')}V${S_('k')}]<br>Use the newest V${S_('k')} already found this round`}},
+  {main:{id:'pv2',k:'dec',h:'Is bus i still PV?'},side:{id:'rs',h:`<b>Reset magnitude</b>V${S_('i')} ← |V${S_('i')}${P_('sp')}| · V${S_('i')}/|V${S_('i')}|<br>Keep only the new angle`}},
+  {main:{id:'all',k:'dec',h:'All buses done this round?'}},
+  {main:{id:'dv',h:`<b>Largest change</b>ΔV${S_('max')} = max${S_('i')} |V${S_('i')}${P_('(k+1)')} − V${S_('i')}${P_('(k)')}| &nbsp; k = k + 1`}},
+  {main:{id:'cv',k:'dec',h:`ΔV${S_('max')} &lt; ε ?`},side:{id:'res',k:'res',h:RESULT}},
+  {main:{id:'cap',k:'dec',h:'k ≥ 15 ?'},side:{id:'w',k:'warn',h:WARN('rounds')}}],
+  edges:[['s','rd','d'],['rd','yb','d'],['yb','fl','d'],['fl','nx','d'],['nx','pv','d'],['pv','up','d','No'],['pv','pvq','r','Yes'],['pvq','up','j'],['up','pv2','d'],['pv2','all','d','No'],['pv2','rs','r','Yes'],['rs','all','j'],
+   ['all','dv','d','Yes'],['all','nx','l','No',1],['dv','cv','d'],['cv','res','r','Yes'],['cv','cap','d','No'],['cap','w','r','Yes'],['cap','nx','b','No · next round',2]]};
+ const top=[...FC_COMMON_TOP.map(x=>({main:x})),{main:{id:'fl',h:FLAT}}];
+ if(m==='fd')top.push({main:{id:'bb',h:`<b>Build B′ and B″ once</b>B′${S_('ii')} = Σ${S_('k')} 1/x${S_('ik')} &nbsp; B′${S_('ik')} = −1/x${S_('ik')} &nbsp; (R and charging ignored)<br>B″ = −Im Y${S_('bus')} for the PQ buses`}});
+ const loop=[{main:{id:'pq',h:`<b>Calculate P and Q</b>${PQ_EQ}<br>θ${S_('ik')} = θ${S_('i')} − θ${S_('k')}`}},{main:{id:'mm',h:MISM}},
+  {main:{id:'cv',k:'dec',h:'max |ΔP|, |ΔQ| &lt; ε ?'},side:{id:'res',k:'res',h:RESULT}},
+  {main:{id:'cap',k:'dec',h:'k ≥ 15 ?'},side:{id:'w',k:'warn',h:WARN('iterations')}}];
+ const body={
+  nr:[{main:{id:'j',h:`<b>Build the full Jacobian</b>[ΔP; ΔQ] = [J${S_('1')} J${S_('2')}; J${S_('3')} J${S_('4')}] [Δθ; Δ|V|]<br>J${S_('1')} = ∂P/∂θ &nbsp; J${S_('2')} = ∂P/∂|V| &nbsp; J${S_('3')} = ∂Q/∂θ &nbsp; J${S_('4')} = ∂Q/∂|V|`}},
+   {main:{id:'so',h:`<b>Solve once for all corrections</b>[Δθ; Δ|V|] = J${P_('−1')} [ΔP; ΔQ]`}},
+   {main:{id:'u',h:`<b>Update together</b>θ ← θ + Δθ &nbsp; |V| ← |V| + Δ|V| &nbsp; k = k + 1`}}],
+  dnr:[{main:{id:'j',h:`<b>P half</b>Build J${S_('1')} = ∂P/∂θ only. J${S_('2')} and J${S_('3')} are set to zero<br>Solve J${S_('1')} Δθ = ΔP &nbsp; θ ← θ + Δθ`}},
+   {main:{id:'so',h:`<b>Q half</b>Recalculate ΔQ with the new angles<br>Build J${S_('4')} = ∂Q/∂|V| and solve J${S_('4')} Δ|V| = ΔQ`}},
+   {main:{id:'u',h:`<b>Update</b>|V| ← |V| + Δ|V| &nbsp; k = k + 1`}}],
+  fd:[{main:{id:'j',h:`<b>P half</b>Solve B′ Δθ = ΔP/|V| &nbsp; θ ← θ + Δθ<br>B′ is reused, never rebuilt`}},
+   {main:{id:'so',h:`<b>Q half</b>Recalculate ΔQ with the new angles<br>Solve B″ Δ|V| = ΔQ/|V|`}},
+   {main:{id:'u',h:`<b>Update</b>|V| ← |V| + Δ|V| &nbsp; k = k + 1`}}]}[m];
+ const rows=[...top,...loop,...body,{main:{id:'q',h:QLIM(m==='fd')}}];
+ const ids=rows.map(r=>r.main.id),edges=[];
+ for(let a=0;a<ids.length-1;a++){const f=ids[a],t=ids[a+1];if(f==='cv')edges.push([f,t,'d','No']);else if(f==='cap')edges.push([f,t,'d','No']);else edges.push([f,t,'d'])}
+ edges.push(['cv','res','r','Yes'],['cap','w','r','Yes'],['q','pq','b','Next iteration',1]);
+ return{rows,edges}}
+let flowEdges=[];
+function renderFlow(){const {rows,edges}=flowDef(method);flowEdges=edges;
+ $('fc').innerHTML='<svg id="fcsvg" aria-hidden="true"></svg>'+rows.map((r,n)=>
+  `<div class="fn ${r.main.k||''}" id="fn-${r.main.id}" style="grid-row:${n+1};grid-column:1">${r.main.h}</div>`+
+  (r.side?`<div class="fn ${r.side.k||''}" id="fn-${r.side.id}" style="grid-row:${n+1};grid-column:2">${r.side.h}</div>`:'')).join('');
+ drawFlow()}
+function drawFlow(){const box=$('fc'),sv=$('fcsvg');if(!box||!sv||!flowEdges.length)return;
+ const R=box.getBoundingClientRect(),W=box.scrollWidth,H=box.scrollHeight;
+ sv.setAttribute('width',W);sv.setAttribute('height',H);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const g=id=>{const b=$('fn-'+id).getBoundingClientRect();return{l:b.left-R.left,r:b.right-R.left,t:b.top-R.top,b:b.bottom-R.top,cx:(b.left+b.right)/2-R.left,cy:(b.top+b.bottom)/2-R.top}};
+ const mainL=Math.min(...[...box.querySelectorAll('.fn')].filter(e=>e.style.gridColumn.startsWith('1')).map(e=>e.getBoundingClientRect().left-R.left));
+ let out='<defs><marker id="fah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--soft)"/></marker></defs>';
+ const line=(d,lab,lx,ly,anchor='start')=>{out+=`<path d="${d}" fill="none" style="stroke:var(--soft)" stroke-width="1.6" marker-end="url(#fah)"/>`;
+  if(lab)out+=`<text x="${lx}" y="${ly}" text-anchor="${anchor}" style="fill:var(--ink)">${lab}</text>`};
+ const rp=(pts,r=9)=>{let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let k=1;k<pts.length-1;k++){const [px,py]=pts[k-1],[cx,cy]=pts[k],[nx,ny]=pts[k+1];
+   const l1=Math.hypot(cx-px,cy-py),l2=Math.hypot(nx-cx,ny-cy),rr=Math.min(r,l1/2,l2/2);
+   if(rr<0.5){d+=`L${cx} ${cy}`;continue}
+   const ax=cx+(px-cx)/l1*rr,ay=cy+(py-cy)/l1*rr,bx=cx+(nx-cx)/l2*rr,by=cy+(ny-cy)/l2*rr;
+   d+=`L${ax} ${ay}Q${cx} ${cy} ${bx} ${by}`}
+  const e=pts[pts.length-1];return d+`L${e[0]} ${e[1]}`};
+ for(const [f,t,type,lab,rail] of flowEdges){const A=g(f),B=g(t);
+  if(type==='d')line(`M${A.cx} ${A.b}V${B.t-1}`,lab,A.cx+8,A.b+15);
+  else if(type==='r'){const mx=(A.r+B.l)/2;line(rp([[A.r,A.cy],[mx,A.cy],[mx,B.cy],[B.l-1,B.cy]]),lab,A.r+6,A.cy-7)}
+  else if(type==='j')line(rp([[A.cx,A.b],[A.cx,B.cy],[B.r+1,B.cy]]));
+  else if(type==='l'){const x=mainL-14*rail;line(rp([[A.l,A.cy],[x,A.cy],[x,B.cy],[B.l-1,B.cy]]),lab,A.l+4,A.t-5)}
+  else if(type==='b'){const x=mainL-14*rail-(rail>1?0:14),y=A.b+16,e=B.cy+(rail>1?8:0);line(rp([[A.cx,A.b],[A.cx,y],[x,y],[x,e],[B.l-1,e]]),lab,A.cx+8,A.b+13)}}
+ sv.innerHTML=out}
+
+// ---------- drawing ----------
+const svg=$('net'),NS='http://www.w3.org/2000/svg';
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a){if(k==='fill'||k==='stroke')e.style[k]=a[k];else e.setAttribute(k,a[k])}p.appendChild(e);return e};
+const col=k=>`var(${k})`;
+function layout(n){if(n===4)return[[190,160],[450,160],[190,380],[450,380]];
+ const cx=320,cy=270,rx=n<=6?140:118,ry=n<=6?150:178;return[...Array(n)].map((_,k)=>{const a=-Math.PI/2+2*Math.PI*k/n;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]})}
+function draw(s){svg.innerHTML='';const n=M.n,pos=layout(n),R=n<=6?34:24,fs=n<=6?16:13;
+ const defs=el('defs',{});
+ for(const id of ['fix','new','old']){const m=el('marker',{id:'m'+id,viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'},defs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:col(id==='fix'?'--fix':id==='new'?'--new':'--old')},m)}
+ for(const [f,t] of M.lines)el('line',{x1:pos[f][0],y1:pos[f][1],x2:pos[t][0],y2:pos[t][1],stroke:col('--line'),'stroke-width':n<=6?6:4,'stroke-linecap':'round'});
+ if(s.hi!==null&&s.hi!==undefined)for(const {k,kind} of s.src){if(k===s.hi)continue;
+  const [x1,y1]=pos[k],[x2,y2]=pos[s.hi],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,off=n<=6?14:10,nx=-uy*off,ny=ux*off;
+  el('line',{x1:x1+ux*(R+12)+nx,y1:y1+uy*(R+12)+ny,x2:x2-ux*(R+16)+nx,y2:y2-uy*(R+16)+ny,stroke:col(kind==='fix'?'--fix':kind==='new'?'--new':'--old'),'stroke-width':n<=6?4:3,'marker-end':`url(#m${kind})`,class:'flow'})}
+ const hs=new Set(s.hiset||[]),cx=320,cy=270;
+ for(let k=0;k<n;k++){const [x,y]=pos[k],hot=s.hi===k||hs.has(k),g=el('g',{}),t=M.type[k];
+  if(hot)el('circle',{cx:x,cy:y,r:R+8,fill:'none',stroke:col('--mag'),'stroke-width':4,class:'pulse'},g);
+  el('circle',{cx:x,cy:y,r:R,fill:t==='slack'?col('--fix'):hot?col('--mag'):col('--band')},g);
+  if(t!=='pq')el('text',{x,y:y+R*0.27,'text-anchor':'middle','font-size':R*0.85,fill:'#fff','font-weight':700},g).textContent='~';
+  else{const h=R*0.4;el('path',{d:`M${x},${y-h} L${x},${y+h*0.6} M${x-h*0.6},${y} L${x},${y+h*0.8} L${x+h*0.6},${y}`,stroke:'#fff','stroke-width':3,fill:'none','stroke-linecap':'round'},g)}
+  let ux=x-cx,uy=y-cy;const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
+  const up=uy<-0.3,anchor=n===4||Math.abs(ux)<0.35?'middle':ux>0?'start':'end';
+  const lx=n===4?x:x+ux*(R+14),ly0=n===4?(up?y-R-18:y+R+28):y+uy*(R+22)+(up?0:8),dir=up?-1:1;
+  const lab=[`Bus ${k+1} · ${t==='slack'?'slack':t==='pv'?'PV':'PQ'}`,`V = ${pol(s.V[k])}`];if(s.ann&&s.ann[k])lab.push(s.ann[k]);
+  const top=up?ly0-(lab.length-1)*(fs+5):ly0;lab.forEach((txt,j)=>{const yy=top+j*(fs+5);el('text',{x:lx,y:yy,'text-anchor':anchor,'font-size':j===0?fs+1:j===2?fs-2:fs,'font-weight':j===0||(j===1&&hot)?700:400,fill:j===2?col('--soft'):j===1&&hot?col('--mag'):col('--ink')},g).textContent=txt});
+ }}
+function table(s){const upto=typeof s.row==='number'?s.row:steps.slice(0,i).reduce((a,x)=>typeof x.row==='number'?x.row:a,-1);
+ const nonS=[...Array(M.n).keys()].filter(k=>M.type[k]!=='slack');
+ const inprog=s.round>0&&s.row===undefined&&s.round>upto+1;
+ $('tb').innerHTML=rows.slice(0,upto+1).map(r=>`<tr><td>${r.it}</td>${nonS.map(k=>`<td>${pol(r.V[k])}</td>`).join('')}<td>${method==='gs'&&r.d>=1e-3?r.d.toFixed(5):r.d.toExponential(2)}</td></tr>`).join('')+
+  (inprog?`<tr class="now"><td>${s.round}</td><td colspan="${nonS.length+1}" style="text-align:left">in progress</td></tr>`:'')}
+function show(){const s=steps[i];
+ $('where').textContent=s.round===0?'Before iteration 1':`${method==='gs'?'Round':'Iteration'} ${s.round}`;
+ $('title').innerHTML=s.title;$('eq').innerHTML=s.eq;$('say').textContent=s.say;
+ $('count').textContent=`Step ${i+1} of ${steps.length}`;
+ const ln=$('limitnote');ln.classList.toggle('bad',!!s.cap);
+ ln.textContent=s.cap?`⚠ Warning. More than ${MAXIT} ${method==='gs'?'rounds':'iterations'} needed. The run was stopped.`:`Iteration limit ${MAXIT}. Stops when the ${method==='gs'?'largest voltage change':'largest mismatch'} is below ε = ${ftol()} pu.`;$('prev').disabled=i===0;$('next').disabled=i===steps.length-1;
+ draw(s);table(s)}
+
+// ---------- editor ----------
+function renderEditor(){const nb=custom.buses.length;
+ $('ebus').innerHTML=custom.buses.map((b,k)=>{const dis=f=>(b.type==='slack'&&!['V','th'].includes(f))||(b.type==='pv'&&f==='th')||(b.type==='pq'&&!['PD','QD'].includes(f))||(b.type!=='pv'&&(f==='Qmin'||f==='Qmax'))?'disabled':'';
+  return `<tr><td>${k+1}</td><td><select id="bt${k}" data-k="${k}" data-f="type" aria-label="Bus ${k+1} type">${['slack','pv','pq'].map(t=>`<option value="${t}" ${b.type===t?'selected':''}>${t==='slack'?'Slack':t.toUpperCase()}</option>`).join('')}</select></td>`+
+  ['V','th','PG','PD','QD','Qmin','Qmax'].map(f=>`<td><input id="b${f}${k}" data-k="${k}" data-f="${f}" inputmode="decimal" aria-label="Bus ${k+1} ${f}" value="${esc(b[f])}" ${dis(f)}></td>`).join('')+
+  `<td><button class="x" data-del="${k}" aria-label="Remove bus ${k+1}">Remove</button></td></tr>`}).join('');
+ $('eline').innerHTML=custom.lines.map((l,m)=>`<tr>`+[0,1].map(j=>`<td><select id="l${j}${m}" data-m="${m}" data-j="${j}" aria-label="Line ${m+1} ${j?'to':'from'}">${[...Array(nb)].map((_,k)=>`<option value="${k+1}" ${+l[j]===k+1?'selected':''}>Bus ${k+1}</option>`).join('')}</select></td>`).join('')+
+  [2,3,4].map(j=>`<td><input id="l${j}${m}" data-m="${m}" data-j="${j}" inputmode="decimal" aria-label="Line ${m+1} ${['','','R','X','B'][j]}" value="${esc(l[j])}"></td>`).join('')+
+  `<td><button class="x" data-dell="${m}" aria-label="Remove line ${m+1}">Remove</button></td></tr>`).join('');
+ $('addbus').disabled=nb>=MAXB;$('addbus').textContent=nb>=MAXB?`Limit of ${MAXB} buses reached`:'Add bus'}
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='SELECT')return;
+ if(t.dataset.f!==undefined&&t.dataset.k!==undefined){custom.buses[+t.dataset.k][t.dataset.f]=t.value;save()}
+ else if(t.dataset.m!==undefined&&t.dataset.j!==undefined){custom.lines[+t.dataset.m][+t.dataset.j]=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;
+ if(t.dataset.f==='type'){custom.buses[+t.dataset.k].type=t.value;renderEditor();save()}
+ else if(t.dataset.j!==undefined){custom.lines[+t.dataset.m][+t.dataset.j]=+t.value;save()}});
+document.addEventListener('click',e=>{const t=e.target;
+ if(t.dataset.del!==undefined){const k=+t.dataset.del;custom.buses.splice(k,1);custom.lines=custom.lines.filter(l=>+l[0]!==k+1&&+l[1]!==k+1).map(l=>[+l[0]>k+1?+l[0]-1:+l[0],+l[1]>k+1?+l[1]-1:+l[1],l[2],l[3],l[4]]);renderEditor();save()}
+ if(t.dataset.dell!==undefined){custom.lines.splice(+t.dataset.dell,1);renderEditor();save()}});
+$('addbus').onclick=()=>{if(custom.buses.length>=MAXB)return;custom.buses.push({type:'pq',V:1,th:0,PG:0,PD:0,QD:0,Qmin:'',Qmax:''});renderEditor();save()};
+$('addline').onclick=()=>{const nb=custom.buses.length;custom.lines.push([1,Math.min(2,nb),0.02,0.06,0.02]);renderEditor();save()};
+$('copyex').onclick=()=>{custom=clone(EXAMPLE);renderEditor();save();$('err').textContent=''};
+$('clear').onclick=()=>{custom={buses:[{type:'slack',V:1,th:0,PG:0,PD:0,QD:0,Qmin:'',Qmax:''},{type:'pq',V:1,th:0,PG:0,PD:0.5,QD:0.2,Qmin:'',Qmax:''}],lines:[[1,2,0.02,0.06,0.02]]};renderEditor();save();$('err').textContent=''};
+
+// ---------- controls ----------
+const go=d=>{i=Math.max(0,Math.min(steps.length-1,i+d));show()};
+const stop=()=>{clearInterval(timer);timer=null;$('auto').textContent='Auto play'};
+function useMine(){const e=validate(custom);$('err').textContent=e;if(e){document.querySelector('.build').scrollIntoView({behavior:'smooth'});return false}active='my';i=0;stop();rebuild();return true}
+$('solve').onclick=()=>{if(useMine())document.querySelector('.pick').scrollIntoView({behavior:'smooth'})};
+$('next').onclick=()=>{stop();go(1)};$('prev').onclick=()=>{stop();go(-1)};$('reset').onclick=()=>{stop();i=0;show()};
+$('auto').onclick=()=>{if(timer){stop();return}$('auto').textContent='Pause';timer=setInterval(()=>{if(i>=steps.length-1){stop();return}go(1)},2800)};
+$('methods').querySelectorAll('button').forEach(b=>b.onclick=()=>{stop();method=b.dataset.m;i=0;rebuild()});
+$('systems').querySelectorAll('button').forEach(b=>b.onclick=()=>{stop();if(b.dataset.s==='my'){useMine()}else{active='ex';i=0;rebuild()}});
+const applyTol=()=>{const v=+String($('tol').value).trim();
+ if(!(v>=1e-8&&v<=0.1)){$('tol').value=ftol();const ln=$('limitnote');ln.classList.add('bad');ln.textContent='Enter a tolerance between 0.00000001 and 0.1 pu.';return}
+ TOL=v;$('tol').value=ftol();try{localStorage.setItem('lf-tol',String(TOL))}catch(e){}stop();i=0;rebuild()};
+$('tolset').onclick=applyTol;$('tol').addEventListener('keydown',e=>{if(e.key==='Enter')applyTol()});
+$('fmethods').querySelectorAll('button').forEach(b=>b.onclick=()=>{stop();method=b.dataset.fm;i=0;rebuild()});
+addEventListener('resize',()=>drawFlow());document.fonts?.ready?.then(()=>drawFlow());
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight'){stop();go(1)}if(e.key==='ArrowLeft'){stop();go(-1)}});
+
+const start=d=>{if(d&&d.custom)custom=d.custom;if(d&&d.tol>=1e-8&&d.tol<=0.1)TOL=d.tol;$('tol').value=ftol();if(d&&d.method)method=d.method;
+ if(d&&d.active==='my'&&!validate(custom))active='my';renderEditor();rebuild();if(d&&typeof d.i==='number'){i=Math.min(d.i,steps.length-1);show()}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

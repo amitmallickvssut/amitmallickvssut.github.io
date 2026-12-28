@@ -70,6 +70,13 @@
     .hero-media img{width:56px;height:56px;}
     .hero-media.photo img{width:64px;height:64px;}
   }
+
+  /* Student Resources dropdown */
+  nav.subnav .dd{position:relative;display:inline-block;}
+  nav.subnav .dd-menu{display:none;position:absolute;top:100%;left:0;min-width:260px;background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--brass);padding:6px 0;z-index:30;box-shadow:0 6px 16px rgba(27,42,74,.10);}
+  nav.subnav .dd:hover .dd-menu,nav.subnav .dd.open .dd-menu{display:block;}
+  nav.subnav .dd-menu a{display:block;padding:9px 16px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink-soft);text-decoration:none;font-weight:500;white-space:nowrap;border-bottom:none;}
+  nav.subnav .dd-menu a:hover{color:var(--ink);background:var(--parchment);}
 </style>
 </head>
 <body>
@@ -82,6 +89,7 @@
     <a class="active" href="publications.html">Publications</a>
     <a href="students.html">Students</a>
     <a href="service.html">Service</a>
+    <div class="dd"><a href="#" class="dd-btn">Student Resources &#9662;</a><div class="dd-menu"><a href="load-flow-solver.html">Load Flow Solution Examples</a></div></div>
     <a href="cv.html">Curriculum Vitae</a>
   </nav>
 
@@ -143,6 +151,14 @@
   fetch('contact-partial.html').then(r=>r.text()).then(html=>{
     document.getElementById('contact-slot').outerHTML = html;
   }).catch(()=>{ console.error('Could not load contact section.'); });
+</script>
+<script>
+  document.querySelectorAll('nav.subnav .dd-btn').forEach(function(b){
+    b.addEventListener('click',function(e){e.preventDefault();b.parentElement.classList.toggle('open');});
+  });
+  document.addEventListener('click',function(e){
+    document.querySelectorAll('nav.subnav .dd.open').forEach(function(d){if(!d.contains(e.target))d.classList.remove('open');});
+  });
 </script>
 </body>
 </html>

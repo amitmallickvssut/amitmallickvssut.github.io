@@ -76,6 +76,13 @@
     .hero-media img{width:56px;height:56px;}
     .hero-media.photo img{width:64px;height:64px;}
   }
+
+  /* Student Resources dropdown */
+  nav.subnav .dd{position:relative;display:inline-block;}
+  nav.subnav .dd-menu{display:none;position:absolute;top:100%;left:0;min-width:260px;background:var(--paper);border:1px solid var(--line);border-top:2px solid var(--brass);padding:6px 0;z-index:30;box-shadow:0 6px 16px rgba(27,42,74,.10);}
+  nav.subnav .dd:hover .dd-menu,nav.subnav .dd.open .dd-menu{display:block;}
+  nav.subnav .dd-menu a{display:block;padding:9px 16px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink-soft);text-decoration:none;font-weight:500;white-space:nowrap;border-bottom:none;}
+  nav.subnav .dd-menu a:hover{color:var(--ink);background:var(--parchment);}
 </style>
 </head>
 <body>
@@ -89,6 +96,7 @@
     <a href="publications.html" style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);text-decoration:none;font-weight:500;">Publications</a>
     <a href="students.html" style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);text-decoration:none;font-weight:500;">Students</a>
     <a href="service.html" style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);text-decoration:none;font-weight:500;">Service</a>
+    <div class="dd"><a href="#" class="dd-btn" style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);text-decoration:none;font-weight:500;">Student Resources &#9662;</a><div class="dd-menu"><a href="load-flow-solver.html">Load Flow Solution Examples</a></div></div>
     <a href="cv.html" style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--brass);padding-bottom:2px;font-weight:500;">Curriculum Vitae</a>
   </nav>
 
@@ -313,5 +321,13 @@
   }).catch(()=>{ console.error('Could not load contact section.'); });
 </script>
 
+<script>
+  document.querySelectorAll('nav.subnav .dd-btn').forEach(function(b){
+    b.addEventListener('click',function(e){e.preventDefault();b.parentElement.classList.toggle('open');});
+  });
+  document.addEventListener('click',function(e){
+    document.querySelectorAll('nav.subnav .dd.open').forEach(function(d){if(!d.contains(e.target))d.classList.remove('open');});
+  });
+</script>
 </body>
 </html>
