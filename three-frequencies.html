@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Three Frequencies in a Microgrid · Amit Mallick</title>
+<meta name="description" content="Interactive demonstration of the nominal, individual and common synchronized frequencies in islanded AC microgrid secondary control.">
+<meta name="author" content="Amit Mallick">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#faf7ef;--surface:#fdfaf2;--ink:#1b2a4a;--muted:#3d4c6e;--line:#d8cdaf;--accent:#5f7032;--warn:#b4531a;--band:#5f7032;--dg1:#1b2a4a;--dg2:#2f7f86;--dg3:#8a6a2f;--dg4:#7a3b6e;--grid:#e8dfc6;--serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5}
+.wrap{max-width:1060px;margin:0 auto}
+.pad{padding:24px 16px 48px}
+h1,h2{font-family:var(--serif);text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:32px 16px 36px}
+.hero p{margin:0}
+.hero .crumb{font-size:14px;color:#eef0dc;margin-bottom:14px}
+.hero .crumb a{color:inherit}
+.hero h1{font-size:clamp(28px,4.2vw,44px);letter-spacing:-.01em;line-height:1.1}
+.hero .lead{margin-top:12px;color:#eef0dc;max-width:62ch;font-size:17px}
+</style>
+<header class="hero"><div class="wrap">
+  <p class="crumb"><a href="index.html">&larr; Back to profile</a> &nbsp;·&nbsp; Student Resources &nbsp;·&nbsp; The Three Frequencies in a Microgrid</p>
+  <h1>The three frequencies</h1>
+  <p class="lead">Four droop-controlled DGs on the path graph 1&ndash;2&ndash;3&ndash;4, with DG&nbsp;1 pinned to the reference. Turn the secondary layer off and watch where the common frequency lands, and what the angles do.</p>
+</div></header>
+
+<div class="wrap pad">
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:16px}
+.bar button{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 13px;cursor:pointer}
+.bar button:hover{border-color:var(--accent)}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar .spacer{flex:1 1 12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:13px;height:3px;border-radius:2px;display:inline-block}
+</style>
+<div class="bar">
+  <button id="sec" aria-pressed="true">Secondary control: on</button>
+  <button id="load">Add 350 kW</button>
+  <button id="reset">Restart</button>
+  <span class="spacer"></span>
+  <span class="legend">
+    <span><i style="background:var(--dg1)"></i>DG 1 (pinned)</span>
+    <span><i style="background:var(--dg2)"></i>DG 2</span>
+    <span><i style="background:var(--dg3)"></i>DG 3</span>
+    <span><i style="background:var(--dg4)"></i>DG 4</span>
+  </span>
+</div>
+
+<style>
+.panels{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px}
+.card h2{font-size:16px;font-weight:600}
+.card p.sub{margin:3px 0 10px;font-size:13px;color:var(--muted)}
+canvas{display:block;width:100%;height:auto}
+@media (max-width:760px){.panels{grid-template-columns:1fr}}
+</style>
+<div class="panels">
+  <section class="card">
+    <h2>Frequency of each DG</h2>
+    <p class="sub">The reference is the dashed olive line. An orange line appears at the common value whenever that value is not the reference.</p>
+    <canvas id="chart" width="1240" height="620"></canvas>
+  </section>
+  <section class="card">
+    <h2>Angles in the frame rotating at 60 Hz</h2>
+    <p class="sub">Each dot is one DG. Angles run counterclockwise from the frame axis, so a negative value lags it.</p>
+    <canvas id="dial" width="760" height="620"></canvas>
+  </section>
+</div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:22px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.tile .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:21px;margin-top:3px}
+.tile .n{font-size:12px;color:var(--muted);margin-top:2px}
+.tile.ref{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.tile.ref .v{color:var(--accent)}
+.tile.flag{border-color:var(--warn)}
+.tile.flag .v{color:var(--warn)}
+</style>
+<div class="tiles">
+  <div class="tile ref"><div class="k">Reference &omega;<sub>0</sub></div><div class="v">60.000 Hz</div><div class="n">constant, held only at DG&nbsp;1</div></div>
+  <div class="tile" id="t-ws"><div class="k">Common &omega;<sub>s</sub></div><div class="v" id="v-ws">&mdash;</div><div class="n" id="n-ws">&nbsp;</div></div>
+  <div class="tile"><div class="k">Spread max |&omega;<sub>i</sub> &minus; &omega;<sub>j</sub>|</div><div class="v" id="v-spread">&mdash;</div><div class="n">zero once synchronized</div></div>
+</div>
+
+<style>
+.angles{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px 6px;margin-bottom:22px}
+.angles h2{font-size:16px;font-weight:600}
+.angles p.sub{margin:3px 0 10px;font-size:13px;color:var(--muted)}
+.angles .scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:430px}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+td{font-family:var(--mono);font-size:15px}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+td.dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--c)}
+td.drift{color:var(--warn)}
+</style>
+<section class="angles">
+  <h2>Angles of every DG, in the frame rotating at 60 Hz</h2>
+  <p class="sub">d&theta;<sub>i</sub>/dt turns orange when the DGs are synchronized and the angles are still moving.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>DG</th><th>&theta;<sub>i</sub> (deg)</th><th>d&theta;<sub>i</sub>/dt (rad/s)</th><th>&theta;<sub>i</sub> &minus; &theta;<sub>1</sub> (deg)</th><th>&omega;<sub>i</sub> (Hz)</th></tr></thead>
+    <tbody id="abody"></tbody>
+  </table>
+  </div>
+</section>
+
+<style>
+.note{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+.note h2{font-size:18px;margin-bottom:10px}
+.note p{margin:0 0 10px;max-width:68ch}
+.note p:last-child{margin-bottom:0}
+.note b{font-weight:600}
+.k-eq{font-family:var(--mono);font-size:13px}
+.tag{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px;font-family:var(--sans)}
+</style>
+<section class="note">
+  <h2>What the two panels show<span class="tag">schematic model</span></h2>
+  <p><b>With the secondary layer off</b>, the four frequencies still converge. They agree on one value, and that value is not 60 Hz. It sits below it by the droop, <span class="k-eq">m&nbsp;P<sub>load</sub>&nbsp;/&nbsp;N</span>, and it moves again when the load changes. That value is &omega;<sub>s</sub>. It cannot be written as &omega;<sub>0</sub>, because it is not &omega;<sub>0</sub>.</p>
+  <p>Look at the dial in that state. The four dots keep turning, together, at <span class="k-eq">d&theta;<sub>i</sub>/dt = &omega;<sub>s</sub> &minus; &omega;<sub>0</sub></span>. Their spacing is fixed, so the angle differences are constant, yet no angle derivative is zero. That is why the step from a steady state to <span class="k-eq">d&theta;/dt = 0</span> cannot be taken for granted. It is the conclusion, not the starting point.</p>
+  <p><b>With the secondary layer on</b>, the integrators push the set-points until the pinning term at DG&nbsp;1 is satisfied, and only then does &omega;<sub>s</sub> become 60 Hz and the dial come to rest. The proof needs a name for the common value in order to show that it reaches the nominal one.</p>
+  <p>The droop and filter constants come from the test system, 500 kVA per DG with a 2 percent droop and a 31.41 rad/s power filter. The secondary gain is set so the slowest mode decays at 2.2 per second, matching the designed closed loop. The electrical network itself is reduced to a power balance, so the traces are indicative rather than a simulation of the full model.</p>
+</section>
+
+</div>
+
+<footer style="padding:24px 16px;background:var(--surface);border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center">
+Prepared by <a href="index.html" style="color:inherit">Amit Mallick</a>, Department of Electrical Engineering, VSSUT Burla. For teaching use.
+</footer>
+
+<script>
+(function(){
+"use strict";
+var N=4, F0=60, M=1.2, SB=500, TAU=1/31.41, KI=12.2;
+var A=[[0,1,0,0],[1,0,1,0],[0,1,0,1],[0,0,1,0]], G=[7,0,0,0];
+var st, secondary=true, extraLoad=false;
+
+function reset(){
+  st={t:0, p:[0.31,0.24,0.29,0.25], d:[0,0,0,0], th:[0.58,-0.26,0.31,-0.63], hist:[]};
+}
+function pStar(){ return ((extraLoad?900:550)/SB)/N; }
+
+function step(dt){
+  var ps=pStar(), dbar=0, i, j;
+  for(i=0;i<N;i++) dbar+=st.d[i];
+  dbar/=N;
+  var f=[];
+  for(i=0;i<N;i++) f[i]=F0+st.d[i]-M*st.p[i];
+  if(secondary){
+    var dd=[];
+    for(i=0;i<N;i++){
+      var z=G[i]*(F0-f[i]);
+      for(j=0;j<N;j++) if(A[i][j]) z+=st.d[j]-st.d[i];
+      dd[i]=KI*z;
+    }
+    for(i=0;i<N;i++) st.d[i]+=dd[i]*dt;
+  }
+  for(i=0;i<N;i++){
+    var tgt=ps+(st.d[i]-dbar)/M;
+    st.p[i]+=(tgt-st.p[i])*dt/TAU;
+    st.th[i]+=2*Math.PI*(f[i]-F0)*dt;
+  }
+  st.t+=dt;
+  st.hist.push({t:st.t,f:f.slice()});
+  while(st.hist.length && st.hist[0].t < st.t-14) st.hist.shift();
+  return f;
+}
+
+var cv=document.getElementById('chart'), cx=cv.getContext('2d');
+var dv=document.getElementById('dial'), dx=dv.getContext('2d');
+function tok(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function drawChart(f){
+  var W=cv.width,H=cv.height,L=86,R=18,T=18,B=46,pw=W-L-R,ph=H-T-B;
+  cx.clearRect(0,0,W,H);
+  var lo=59.25, hi=60.35;
+  var y=function(v){ return T+ph*(hi-v)/(hi-lo); };
+  var t0=Math.max(0,st.t-14);
+  var x=function(t){ return L+pw*(t-t0)/14; };
+  cx.strokeStyle=tok('--grid'); cx.lineWidth=2; cx.font='500 22px "JetBrains Mono",monospace';
+  cx.fillStyle=tok('--muted'); cx.textAlign='right'; cx.textBaseline='middle';
+  for(var v=59.4;v<=60.31;v+=0.3){
+    var yy=y(v);
+    cx.beginPath(); cx.moveTo(L,yy); cx.lineTo(W-R,yy); cx.stroke();
+    cx.fillText(v.toFixed(1),L-12,yy);
+  }
+  var ya=y(F0), ac=tok('--accent');
+  cx.save(); cx.setLineDash([11,8]); cx.strokeStyle=ac; cx.lineWidth=3.5;
+  cx.beginPath(); cx.moveTo(L,ya); cx.lineTo(W-R,ya); cx.stroke(); cx.restore();
+  cx.save(); cx.font='500 22px "JetBrains Mono",monospace';
+  var tag='ω₀ = 60.000 Hz', tw=cx.measureText(tag).width;
+  cx.fillStyle=ac; cx.beginPath();
+  var cxr=W-R-tw-30;
+  if(cx.roundRect) cx.roundRect(cxr,ya-36,tw+20,28,6); else cx.rect(cxr,ya-36,tw+20,28);
+  cx.fill();
+  cx.fillStyle=tok('--surface'); cx.textAlign='left'; cx.textBaseline='middle';
+  cx.fillText(tag,cxr+10,ya-21); cx.restore();
+  cx.fillStyle=tok('--muted'); cx.textBaseline='middle';
+  var mean=(f[0]+f[1]+f[2]+f[3])/4, spread=Math.max.apply(null,f)-Math.min.apply(null,f);
+  if(spread<0.004 && mean<F0-0.01){
+    cx.strokeStyle=tok('--warn'); cx.lineWidth=2.5;
+    cx.beginPath(); cx.moveTo(L,y(mean)); cx.lineTo(W-R,y(mean)); cx.stroke();
+    cx.fillStyle=tok('--warn'); cx.fillText('ωₛ',L+8,y(mean)+22);
+  }
+  cx.save(); cx.beginPath(); cx.rect(L,T,pw,ph); cx.clip();
+  var cols=[tok('--dg1'),tok('--dg2'),tok('--dg3'),tok('--dg4')];
+  for(var i=0;i<N;i++){
+    cx.strokeStyle=cols[i]; cx.lineWidth=3.5; cx.beginPath();
+    for(var k=0;k<st.hist.length;k++){
+      var h=st.hist[k], px=x(h.t), py=y(h.f[i]);
+      if(k===0) cx.moveTo(px,py); else cx.lineTo(px,py);
+    }
+    cx.stroke();
+  }
+  cx.restore();
+  cx.strokeStyle=tok('--line'); cx.lineWidth=2;
+  cx.beginPath(); cx.moveTo(L,T); cx.lineTo(L,T+ph); cx.lineTo(W-R,T+ph); cx.stroke();
+  cx.fillStyle=tok('--muted'); cx.textAlign='center'; cx.textBaseline='top';
+  cx.fillText('14 s window',L+pw/2,T+ph+14);
+  cx.textAlign='left'; cx.save(); cx.translate(26,T+ph/2); cx.rotate(-Math.PI/2);
+  cx.textAlign='center'; cx.fillText('Hz',0,0); cx.restore();
+}
+
+function drawDial(f){
+  var W=dv.width,H=dv.height,cxp=W/2,cyp=H/2,R=Math.min(W,H)*0.33;
+  dx.clearRect(0,0,W,H);
+  dx.strokeStyle=tok('--grid'); dx.lineWidth=3;
+  dx.beginPath(); dx.arc(cxp,cyp,R,0,2*Math.PI); dx.stroke();
+  var ac=tok('--accent');
+  dx.strokeStyle=ac; dx.lineWidth=4;
+  dx.beginPath(); dx.moveTo(cxp+R-18,cyp); dx.lineTo(cxp+R+18,cyp); dx.stroke();
+  dx.save(); dx.setLineDash([6,6]); dx.lineWidth=2; dx.globalAlpha=.55;
+  dx.beginPath(); dx.moveTo(cxp,cyp); dx.lineTo(cxp+R-18,cyp); dx.stroke(); dx.restore();
+  dx.fillStyle=ac; dx.font='500 21px "JetBrains Mono",monospace';
+  dx.textAlign='left'; dx.textBaseline='middle';
+  dx.fillText('θ = 0',cxp+R+26,cyp);
+  var cols=[tok('--dg1'),tok('--dg2'),tok('--dg3'),tok('--dg4')];
+  for(var i=0;i<N;i++){
+    var a=st.th[i], px=cxp+R*Math.cos(a), py=cyp-R*Math.sin(a);
+    dx.strokeStyle=cols[i]; dx.lineWidth=3; dx.globalAlpha=.42;
+    dx.beginPath(); dx.moveTo(cxp,cyp); dx.lineTo(px,py); dx.stroke();
+    dx.globalAlpha=1; dx.fillStyle=cols[i];
+    dx.beginPath(); dx.arc(px,py,13,0,2*Math.PI); dx.fill();
+  }
+  dx.fillStyle=tok('--muted'); dx.textBaseline='middle'; dx.textAlign='center';
+  var drift=f[0]-F0;
+  dx.fillText(Math.abs(drift)<0.002?'at rest':'drifting',cxp,cyp+R+64);
+}
+
+function fmt(v,n){ return (v<0?'−':'')+Math.abs(v).toFixed(n); }
+var vws=document.getElementById('v-ws'), nws=document.getElementById('n-ws'), tws=document.getElementById('t-ws');
+var vsp=document.getElementById('v-spread'), abody=document.getElementById('abody'), cells=[];
+(function(){
+  for(var i=0;i<N;i++){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td class="dot" style="--c:var(--dg'+(i+1)+')">DG&nbsp;'+(i+1)+(i===0?' &middot; pinned':'')+'</td><td></td><td></td><td></td><td></td>';
+    abody.appendChild(tr);
+    cells.push(tr.querySelectorAll('td'));
+  }
+})();
+function wrap(deg){ deg=deg%360; if(deg>180)deg-=360; if(deg<-180)deg+=360; return deg; }
+
+function readout(f){
+  var mean=(f[0]+f[1]+f[2]+f[3])/4, spread=Math.max.apply(null,f)-Math.min.apply(null,f);
+  var sync=spread<0.004;
+  vws.textContent=sync?fmt(mean,3)+' Hz':'not yet';
+  var off=mean-F0;
+  nws.textContent=sync?(Math.abs(off)<0.002?'equals ω₀':fmt(off,3)+' Hz from ω₀'):'still converging';
+  tws.className='tile'+(sync&&Math.abs(off)>=0.002?' flag':'');
+  vsp.textContent=fmt(spread,4)+' Hz';
+  for(var i=0;i<N;i++){
+    var c=cells[i], di=2*Math.PI*(f[i]-F0);
+    c[1].textContent=fmt(wrap(st.th[i]*180/Math.PI),2);
+    c[2].textContent=fmt(di,3);
+    c[2].className=(sync&&Math.abs(di)>=0.01)?'drift':'';
+    c[3].textContent=fmt(wrap((st.th[i]-st.th[0])*180/Math.PI),2);
+    c[4].textContent=fmt(f[i],3);
+  }
+}
+
+var secB=document.getElementById('sec'), loadB=document.getElementById('load');
+secB.addEventListener('click',function(){
+  secondary=!secondary;
+  secB.setAttribute('aria-pressed',String(secondary));
+  secB.textContent='Secondary control: '+(secondary?'on':'off');
+});
+loadB.addEventListener('click',function(){
+  extraLoad=!extraLoad;
+  loadB.textContent=extraLoad?'Remove 350 kW':'Add 350 kW';
+});
+document.getElementById('reset').addEventListener('click',function(){ reset(); });
+
+reset();
+var last=0;
+function frame(ts){
+  if(!last) last=ts;
+  var el=Math.min((ts-last)/1000,0.05); last=ts;
+  var f=null, sub=12, h=el/sub;
+  for(var i=0;i<sub;i++) f=step(h);
+  drawChart(f); drawDial(f); readout(f);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

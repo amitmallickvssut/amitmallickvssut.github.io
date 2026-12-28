@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frequency Wave in Two Inertia Areas · Amit Mallick</title>
+<meta name="description" content="Animated simulation of a frequency wave crossing a power grid with a high-inertia area and a low-inertia area.">
+<meta name="author" content="Amit Mallick">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#faf7ef;--ink:#1b2a4a;--soft:#3d4c6e;--band:#5f7032;--panel:#efe7d3;--line:#d8cdaf;--mag:#6e2c2c;--blue:#1b2a4a;--hi:#3d4c6e;--lo:#556629}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,system-ui,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(30px,4.4vw,50px);max-width:18ch}
+header p{margin:14px 0 0;max-width:62ch;color:#eef0dc;font-size:17px}
+header p.crumb{margin:0 0 14px;font-size:14px}
+header p.crumb a{color:inherit}
+</style>
+<header class="band"><div class="wrap">
+<p class="crumb"><a href="index.html">&larr; Back to profile</a> &nbsp;·&nbsp; Student Resources &nbsp;·&nbsp; Frequency Wave in Two Inertia Areas</p>
+<h1>A frequency wave crossing two inertia areas</h1>
+<p>Each cell is a generator bus linked to its neighbours. A small load step in the low-inertia area pulls frequency down there first. The dip then spreads outward as a wave, fast through the low-inertia area and slower through the high-inertia area.</p>
+</div></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--panel);border-radius:6px;padding:14px}
+#grid{width:100%;aspect-ratio:2/1;display:block;border-radius:4px;background:#faf7ef}
+.scale{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--soft)}
+.scale i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#5a1c1c,#a0463c,#e4c9c0,#faf7ef,#b9c4dc,#3d5690,#1b2a4a)}
+.clock{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--soft)}
+.clock b{color:var(--ink);font-weight:600}
+.ctl{display:grid;gap:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--band);border-color:var(--band);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+label span{font-weight:400;color:var(--soft)}
+input[type=range]{width:100%;accent-color:var(--lo);height:44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0}
+.speeds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sp{background:var(--panel);border-radius:4px;padding:12px}
+.sp b{display:block;font:700 30px/1.1 Fraunces,serif}
+.sp small{color:var(--soft);font-size:14px}
+.sp.lo b{color:var(--lo)}.sp.hi b{color:var(--hi)}
+</style>
+<section class="band"><div class="wrap stage">
+  <div class="fig">
+    <canvas id="grid" aria-label="Map of local frequency deviation across the grid"></canvas>
+    <div class="scale"><span id="sMin">−</span><i></i><span id="sMax">+</span></div>
+    <div class="clock"><span>Time <b id="tNow">0.00 s</b></span><span id="viewNote">Colour shows each bus frequency minus the system average</span></div>
+  </div>
+  <div class="ctl">
+    <div class="row">
+      <button id="play" class="on">Pause</button>
+      <button id="restart">Replay</button>
+    </div>
+    <div>
+      <label>Disturbance in</label>
+      <div class="seg" id="where"><button data-w="lo" class="on">Low-inertia area</button><button data-w="hi">High-inertia area</button></div>
+    </div>
+    <div>
+      <label>Colour shows</label>
+      <div class="seg" id="view"><button data-v="rel" class="on">Wave only</button><button data-v="abs">Total drop</button></div>
+    </div>
+    <div>
+      <label for="hLo">Low-area inertia <span id="hLoV">1.5 s</span></label>
+      <input id="hLo" type="range" min="0.5" max="6" step="0.5" value="1.5">
+    </div>
+    <div>
+      <label for="spd">Playback <span id="spdV">0.25× real time</span></label>
+      <input id="spd" type="range" min="0" max="3" step="1" value="1">
+    </div>
+    <div class="speeds">
+      <div class="sp lo"><b id="vLo">–</b><small>wave speed in the low-inertia area</small></div>
+      <div class="sp hi"><b id="vHi">–</b><small>wave speed in the high-inertia area</small></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.traces{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.traces{grid-template-columns:minmax(0,1fr)}}
+#plot{width:100%;height:260px;display:block}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+.probes{display:grid;gap:10px}
+.pr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border-radius:4px;padding:10px 14px}
+.pr i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 15px Fraunces,serif;color:#fff;font-style:normal}
+.pr b{font:700 22px Fraunces,serif}
+.pr small{display:block;color:var(--soft);font-size:14px;line-height:1.3}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap traces">
+  <div class="fig">
+    <h2>Frequency at four buses</h2>
+    <canvas id="plot" aria-label="Frequency deviation over time at probes A, B, C and E"></canvas>
+    <p class="note">Frequency deviation in mHz against time in seconds. Peak RoCoF is measured over a 100 ms window, as a relay would. Dashed line is the system average (centre-of-inertia) frequency. The probes leave it at different times because the wave reaches them one after another.</p>
+  </div>
+  <div class="probes" id="probes"></div>
+</div></section>
+
+<style>
+.learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:4px solid var(--band);padding-top:22px}
+@media(max-width:800px){.learn{grid-template-columns:minmax(0,1fr)}}
+.learn h3{font:700 20px/1.2 Fraunces,serif;margin:0 0 6px}
+.learn p{margin:0;color:var(--soft)}
+.learn div:first-child h3{color:var(--mag)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap learn">
+  <div><h3>The wave is faster where inertia is low</h3><p>Speed follows the square root of line stiffness over inertia. With the low area at 1.5 s and the high area at 6 s, the wave crosses the low area twice as fast. Light rotors are pushed around more easily.</p></div>
+  <div><h3>Part of it reflects at the inertia boundary</h3><p>The change in inertia acts like a change in wave impedance. Some of the dip passes into the high-inertia area and some bounces back into the low area, adding to what is already there.</p></div>
+  <div><h3>Open edges amplify the swing</h3><p>At the outer edge of the low area the wave has nowhere to go and reflects back on itself. Buses there see a larger local RoCoF than the buses where the disturbance began. Compare bus E with bus A.</p></div>
+</div>
+<p class="note wrap" style="margin-top:18px">Model. Linearised swing equations on a 64 × 32 lattice of buses, coupling 20 pu per line, damping 0.5 pu, droop 5 % with a 0.5 s governor, 50 Hz, load step of 5 pu, about 0.25 % of total capacity, spread over a few buses. Grid distances are in bus spacings, not kilometres.</p>
+</section>
+
+<footer style="padding:24px max(5vw,16px);background:var(--panel);color:var(--soft);font-size:14px;text-align:center">
+Prepared by <a href="index.html" style="color:inherit">Amit Mallick</a>, Department of Electrical Engineering, VSSUT Burla. For teaching use.
+</footer>
+
+<script>
+{
+const NX=64,NY=32,N=NX*NY,MID=NX/2,F0=50,W0=2*Math.PI*F0,B=20,D=0.5,R=0.05,TG=0.5,DP=5,T_EV=0.2,T_END=6,DT=0.001;
+const SPEEDS=[0.1,0.25,0.5,1];
+const st={play:true,where:'lo',view:'rel',hLo:1.5,hHi:6,spd:1,t:0};
+let M,w,th,pm,load,hist,coiHist,img,scaleMax=1e-3;
+const $=i=>document.getElementById(i);
+const cv=$('grid'),cx=cv.getContext('2d'),off=document.createElement('canvas');off.width=NX;off.height=NY;const ox=off.getContext('2d');img=ox.createImageData(NX,NY);
+const pl=$('plot'),px=pl.getContext('2d');
+
+function probesFor(){ // A near source, B at boundary, C deep in other area
+  const s=st.where==='lo'?[46,16]:[18,16], b=[MID,16], c=st.where==='lo'?[10,16]:[56,16];
+  return [{n:'A',x:s[0]+3,y:s[1]+5,c:'#6e2c2c',d:'near the disturbance'},{n:'B',x:b[0],y:b[1]+5,c:'#5f7032',d:'at the inertia boundary'},{n:'C',x:c[0],y:c[1]+5,c:'#8a6a2f',d:'deep in the other area'},{n:'E',x:st.where==='lo'?NX-1:0,y:16,c:'#3d4c6e',d:'at the open outer edge'}];
+}
+let P=probesFor();
+
+function reset(){
+  M=new Float64Array(N);w=new Float64Array(N);th=new Float64Array(N);pm=new Float64Array(N);load=new Float64Array(N);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)M[j*NX+i]=2*(i>=MID?st.hLo:st.hHi);
+  const sx=st.where==='lo'?46:18,sy=16;let tot=0;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const g=Math.exp(-(((i-sx)**2+(j-sy)**2)/(2*1.3**2)));load[j*NX+i]=g;tot+=g}
+  for(let k=0;k<N;k++)load[k]*=DP/tot;
+  st.t=0;P=probesFor();hist=P.map(()=>[]);coiHist=[];scaleMax=st.view==='rel'?4e-3:2e-2;
+  const v=h=>Math.sqrt(W0*B/(2*h));$('vLo').textContent=v(st.hLo).toFixed(0)+' buses/s';$('vHi').textContent=v(st.hHi).toFixed(0)+' buses/s';
+  renderProbes();
+}
+
+function step(){
+  const on=st.t>=T_EV;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){
+    const k=j*NX+i,t0=th[k];let pe=0;
+    if(i>0)pe+=t0-th[k-1];if(i<NX-1)pe+=t0-th[k+1];if(j>0)pe+=t0-th[k-NX];if(j<NY-1)pe+=t0-th[k+NX];
+    const acc=(pm[k]-B*pe-(on?load[k]:0)-D*w[k])/M[k];
+    w[k]+=DT*acc;
+  }
+  for(let k=0;k<N;k++){th[k]+=DT*W0*w[k];pm[k]+=DT*(-w[k]/R-pm[k])/TG}
+  st.t+=DT;
+}
+
+function coi(){let a=0,m=0;for(let k=0;k<N;k++){a+=M[k]*w[k];m+=M[k]}return a/m}
+
+function color(v){ // v in [-1,1]; negative = maroon, positive = navy, centre = paper
+  const s=Math.max(-1,Math.min(1,v)),a=Math.abs(s)**0.8,base=[250,247,239];
+  const end=s<0?[90,28,28]:[27,42,74];
+  const mid=s<0?[160,70,60]:[61,86,144];
+  const t1=Math.min(1,a/0.6),t2=Math.max(0,(a-0.6)/0.4);
+  const c1=base.map((b,i)=>b+(mid[i]-b)*t1);return c1.map((c,i)=>c+(end[i]-c)*t2);
+}
+
+function draw(){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=coi(),rel=st.view==='rel';let mx=0;
+  const vals=new Float64Array(N);for(let k=0;k<N;k++){vals[k]=(rel?w[k]-c:w[k])*F0;mx=Math.max(mx,Math.abs(vals[k]))}
+  scaleMax=Math.max(scaleMax*0.995,mx,rel?1e-3:5e-3);
+  for(let k=0;k<N;k++){const col=color(vals[k]/scaleMax);img.data[4*k]=col[0];img.data[4*k+1]=col[1];img.data[4*k+2]=col[2];img.data[4*k+3]=255}
+  ox.putImageData(img,0,0);
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(off,0,0,W,H);
+  const sx=W/NX,sy=H/NY;
+  // area tints and labels
+  cx.fillStyle='rgba(27,42,74,0.05)';cx.fillRect(0,0,W/2,H);cx.fillStyle='rgba(95,112,50,0.09)';cx.fillRect(W/2,0,W/2,H);
+  cx.setLineDash([6,6]);cx.strokeStyle='#1b2a4a';cx.lineWidth=2;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();cx.setLineDash([]);
+  const fs=Math.max(13,Math.min(17,W/40));cx.font=`700 ${fs}px Fraunces,serif`;
+  cx.fillStyle='#1b2a4a';cx.fillText(`High inertia  H = ${st.hHi} s`,10,fs+8);
+  cx.fillStyle='#4a5a22';cx.textAlign='right';cx.fillText(`Low inertia  H = ${st.hLo} s`,W-10,fs+8);cx.textAlign='left';
+  // source marker
+  const s0=st.where==='lo'?46:18;cx.strokeStyle='#1b2a4a';cx.lineWidth=2;cx.beginPath();cx.arc((s0+0.5)*sx,(16+0.5)*sy,Math.max(7,sx*1.4),0,7);cx.stroke();
+  cx.font=`600 ${fs-2}px Inter,sans-serif`;cx.fillStyle='#1b2a4a';cx.textAlign='center';
+  cx.fillText(st.t<T_EV?'load step about to start':'load step',(s0+0.5)*sx,(16+0.5)*sy-Math.max(12,sx*2));cx.textAlign='left';
+  // probes
+  for(const p of P){const x=(p.x+0.5)*sx,y=(p.y+0.5)*sy,r=Math.max(9,sx*1.1);cx.fillStyle=p.c;cx.beginPath();cx.arc(Math.min(Math.max(x,r+2),W-r-2),y,r,0,7);cx.fill();cx.lineWidth=2;cx.strokeStyle='#faf7ef';cx.stroke();cx.fillStyle='#fff';cx.font=`700 ${r*1.15}px Fraunces,serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(p.n,Math.min(Math.max(x,r+2),W-r-2),y+1);cx.textAlign='left';cx.textBaseline='alphabetic'}
+  $('tNow').textContent=st.t.toFixed(2)+' s';
+  const u=' mHz',k=1000;$('sMin').textContent='−'+(scaleMax*k).toFixed(rel?1:0)+u;$('sMax').textContent='+'+(scaleMax*k).toFixed(rel?1:0)+u;
+  $('viewNote').textContent=rel?'Colour shows each bus frequency minus the system average':'Colour shows each bus frequency deviation from 50 Hz';
+}
+
+function record(){
+  const c=coi();coiHist.push([st.t,c*F0]);
+  P.forEach((p,i)=>hist[i].push([st.t,w[p.y*NX+p.x]*F0]));
+}
+
+function rocofPeak(h){let m=0;const n=20;for(let i=n;i<h.length;i++)m=Math.max(m,Math.abs((h[i][1]-h[i-n][1])/(h[i][0]-h[i-n][0])));return m}
+
+function renderProbes(){
+  $('probes').innerHTML=P.map((p,i)=>`<div class="pr"><i style="background:${p.c}">${p.n}</i><div>Bus ${p.n}<small>${p.d}</small></div><div style="text-align:right"><b id="rc${i}">–</b><small>peak RoCoF, Hz/s</small></div></div>`).join('');
+}
+
+function plot(){
+  const W=pl.clientWidth,H=pl.clientHeight,dpr=devicePixelRatio||1;
+  if(pl.width!==Math.round(W*dpr)){pl.width=Math.round(W*dpr);pl.height=Math.round(H*dpr)}
+  px.setTransform(dpr,0,0,dpr,0,0);px.clearRect(0,0,W,H);
+  const ink=getComputedStyle(document.body).color,L=48,Rr=18,T=12,Bt=30,tmax=Math.min(T_END,Math.max(2.5,st.t));
+  let ymin=-0.01;for(const h of hist)for(const q of h)ymin=Math.min(ymin,q[1]);ymin*=1.1;const ymax=Math.max(0.005,-ymin*0.25);
+  const X=t=>L+(W-L-Rr)*t/tmax,Y=v=>T+(H-T-Bt)*(ymax-v)/(ymax-ymin);
+  px.strokeStyle='rgba(61,76,110,0.25)';px.lineWidth=1;px.fillStyle=ink;px.font='13px Inter,sans-serif';
+  for(let i=0;i<=4;i++){const v=ymax+(ymin-ymax)*i/4,y=Y(v);px.beginPath();px.moveTo(L,y);px.lineTo(W-Rr,y);px.stroke();px.fillText((v*1000).toFixed(0),4,y+4)}
+  for(let t=0;t<=tmax+1e-9;t+=tmax>4?1:0.5){px.fillText(t.toFixed(1),X(t)-8,H-10)}
+
+  const line=(h,col,dash)=>{if(!h.length)return;px.setLineDash(dash?[5,5]:[]);px.strokeStyle=col;px.lineWidth=dash?1.5:2.2;px.beginPath();h.forEach((q,i)=>{const x=X(q[0]),y=Y(q[1]);i?px.lineTo(x,y):px.moveTo(x,y)});px.stroke();px.setLineDash([])};
+  line(coiHist,ink,true);P.forEach((p,i)=>line(hist[i],p.c,false));
+  P.forEach((p,i)=>{const e=$('rc'+i);if(e)e.textContent=rocofPeak(hist[i]).toFixed(2)});
+}
+
+let last=performance.now();
+function frame(now){
+  const dtw=Math.min(0.05,(now-last)/1000);last=now;
+  if(st.play&&st.t<T_END){let n=Math.max(1,Math.round(dtw*SPEEDS[st.spd]/DT));for(let i=0;i<n&&st.t<T_END;i++){step();if(Math.round(st.t/DT)%5===0)record()}}
+  draw();plot();requestAnimationFrame(frame);
+}
+
+// controls
+$('play').onclick=()=>{if(st.t>=T_END){reset();st.play=true}else st.play=!st.play;$('play').textContent=st.play?'Pause':'Play';$('play').classList.toggle('on',st.play)};
+$('restart').onclick=()=>{reset();st.play=true;$('play').textContent='Pause';$('play').classList.add('on')};
+const seg=(id,key,attr)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{st[key]=b.dataset[attr];$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(key==='where')reset();else scaleMax=st.view==='rel'?4e-3:2e-2});
+seg('where','where','w');seg('view','view','v');
+$('hLo').oninput=e=>{st.hLo=+e.target.value;$('hLoV').textContent=st.hLo+' s';reset()};
+$('spd').oninput=e=>{st.spd=+e.target.value;$('spdV').textContent=SPEEDS[st.spd]+'× real time'};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){st.spd=3;$('spd').value=3;$('spdV').textContent='1× real time'}
+reset();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
